@@ -1,67 +1,42 @@
-# Run the IAA backend
+# Run the integrated WP1 application
 
-## 1. Install
-
-Use Node.js 22 or newer. Open PowerShell **inside the extracted IAA-NextJS-Backend folder**, where package.json is located:
+1. Install Node.js 22 or newer. Extract this ZIP and open PowerShell inside `IAA-WP1`, beside `package.json`.
+2. Copy your existing working `.env` into this folder. Keep both `DATABASE_URL` (pooled runtime) and `MIGRATION_DATABASE_URL` (direct owner connection). If omitted, setup prompts for the database URL and derives the direct Neon hostname. Do not paste credentials into browser files.
+3. Run:
 
 ```powershell
 npm ci
+npm run setup
+npm run dev
 ```
 
-Keep your existing working `.env`. For a fresh folder only:
+Setup applies internal database updates, creates the first administrator if needed, and imports the seven CSVs into PostgreSQL. It does not require you to run SQL. Choose your administrator email and a password of at least 12 characters. Existing administrators and passwords are retained; an existing global administrator without a local password can initialize local sign-in once.
+
+Open **http://localhost:3000/** for the WP1 dashboard. Public data does not require login. Use **http://localhost:3000/backend/** for administration.
+
+The dashboard reads `/api/v1/wp1/dashboard/*`. Its project cards, filters, source values, map coordinates, counts, details and comparisons all come from those APIs. If the database is unavailable, it shows an error instead of sample data.
+
+To update the supplied data:
 
 ```powershell
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
-notepad .env
+npm run data:import
 ```
 
-Set DATABASE_URL to the pooled runtime PostgreSQL/Neon connection and MIGRATION_DATABASE_URL to the unpooled migration-owner connection. Never put these in browser JavaScript or NEXT_PUBLIC variables. Set the OIDC issuer/audience/JWKS values to use protected APIs.
+This re-reads your edited server-side files in `data/wp1-source/`. Unchanged files are skipped. Click Refresh data in WP1 after import.
 
-## 2. Verify database configuration and migrations
-
-```powershell
-npm run db:check
-node --import tsx scripts/check-database.ts --migration
-npm run db:migrate
-```
-
-All six migration files are unchanged from the uploaded project. Existing applied migrations are skipped by their checksums. **Do not delete the migration tracker, reset schemas, or rewrite applied migrations.** The application uses iaa_auth, not Neon's managed auth schema.
-
-Use a separate restricted iaa_app login for the deployed DATABASE_URL. Apply db/runtime-grants.sql as owner after migrations. Keep migration-owner credentials out of the web application's frontend and source repository.
-
-## 3. Verify and start
+For a local production run:
 
 ```powershell
-npm run typecheck
-npm test
 npm run build
 npm start
 ```
 
-For development, `npm run dev` starts the development server instead. Open:
+For Render/Vercel, follow docs/DEPLOYMENT_WP1.md. Do not run setup automatically during a public web request or commit `.env` to Git.
 
-- http://localhost:3000 — portal
-- http://localhost:3000/api/v1 — API index
-- http://localhost:3000/api/v1/health — process health
-- http://localhost:3000/api/v1/ready — database availability (503 while unconfigured)
-- http://localhost:3000/api/v1/openapi — API specification
+Troubleshooting:
 
-Tests can run **without configuring Neon**. They use a disposable embedded PostgreSQL/PostGIS instance, never your live database. Production execution does not use that test database.
-
-## 4. Authentication and frontend
-
-The backend validates real OIDC access tokens. Provision the provider's exact subject using scripts/provision-user.ts or the authenticated admin user API. Use separate contributor and reviewer identities for independent approvals. The identity-provider login UI and real provider settings remain your deployment configuration.
-
-The included static portal now obtains the supplied Information Layer pack through API endpoints; it is not automatically converted into a live editor for every monitoring/admin API. Fully connecting those UI forms is a separate frontend task. Use src/lib/client.ts and docs/WORKFLOWS.md. Published database records use their dedicated WP1 APIs and remain subject to approval/publication permissions.
-
-For a separate frontend origin, set `CORS_ALLOWED_ORIGINS=https://your-frontend.example` (comma-separated exact origins). Same-origin access needs no CORS setting. Never use a wildcard for authenticated application origins.
-
-## 5. Deploy
-
-Render configuration, Dockerfile and a standalone preparation script are included. `npm run build` copies the portal assets, source packs and OpenAPI document into .next/standalone. Start it with:
-
-```powershell
-node .next/standalone/server.js
-```
-
-Run migrations separately before deployment. On Render/Vercel, set the runtime database/OIDC environment values through hosting settings. See docs/OPERATIONS.md and docs/PROFESSIONAL_BACKEND.md for verified behaviour and remaining deployment dependencies.
+- 28P01: the database credentials are invalid. Use the connection that already passed your database check.
+- Permission denied: setup needs a direct owner connection with access to the application schemas and PostGIS installation. It does not modify the managed `auth` schema.
+- Migration checksum mismatch: stop and retain the error; do not delete the tracker or rewrite old applied files.
+- Empty dashboard before setup: run `npm run setup` against the same database used by the server.
+- Basemap unavailable: map tiles require internet access to OpenStreetMap. Source coordinates and tables still work; the leaflet library itself is bundled locally.

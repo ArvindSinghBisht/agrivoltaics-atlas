@@ -1,13 +1,11 @@
-# Version 0.3 API architecture
+# Application APIs
 
-Each implemented endpoint now has its own native Next.js route module. See PROFESSIONAL_BACKEND.md for the refactor and WORKFLOWS.md for existing payload contracts. The current manifest is src/generated/route-manifest.json; OpenAPI is served at /api/v1/openapi. Send application/json on JSON writes. API consumers never receive database credentials or a database driver.
+Start with APPLICATION_GUIDE.md, then the OpenAPI document served at `/api/v1/openapi`.
 
-# API reference
+Use POST `/auth/login` for built-in password login. Use the returned Bearer accessToken, or the HttpOnly same-origin cookie, on protected calls. Existing OIDC verification remains available with AUTH_MODE=oidc. Public signup is disabled; administrators create accounts.
 
-Base: `/api/v1`.
+New business routes use readable entity names and accept camelCase input fields. Existing compatibility routes remain available. Workflow-state changes are explicit actions and cannot be assigned directly through record updates. Unknown fields, invalid references, unsupported filters, invalid parents and unauthorised roles are rejected.
 
-The current reference is `openapi.json`, `RESOURCE_APIS.md` and `WORKFLOWS.md` in this directory. The OpenAPI resource schemas list exact write fields. Workflow service payloads are illustrated in WORKFLOWS.md; the OpenAPI workflow body objects are broad descriptions, not a claim of complete machine-generated Zod parity.
+JSON bodies use application/json and are limited to 256 KiB. File uploads are raw bytes with Content-Type and X-File-Name, capped at 5 MiB. Downloads and exports return bytes rather than JSON. Errors include code/message/requestId and X-Request-Id. Unknown routes return 404, wrong methods 405, invalid inputs 400/422, role denial 403 and missing sessions 401.
 
-JSON success is usually `{data: ...}`; paged responses also include `meta`. GeoJSON endpoints return FeatureCollection. Errors have `{error:{code,message,requestId}}`. Constraint failures return 409 or 422 without revealing SQL or credentials. JSON bodies are limited to 256 KiB; raw authenticated file uploads to 5 MiB. Files/CSV endpoints return bytes rather than JSON.
-
-Protected endpoints use `Authorization: Bearer <access token>`. Anonymous planning follow-ups use `X-Planning-Token`. Public endpoints expose only approved/released records with explicit permissions; missing data is never a fabricated zero.
+Run `npm run setup` to initialize the application. You do not need to open or execute database scripts manually.

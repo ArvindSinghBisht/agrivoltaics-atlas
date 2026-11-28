@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: iaa-nextjs-api
+    name: iaa-wp1-fullstack
     runtime: node
     buildCommand: npm ci && npm run build
     startCommand: node .next/standalone/server.js
@@ -10,11 +10,7 @@ services:
         value: production
       - key: HOSTNAME
         value: 0.0.0.0
+      - key: AUTH_MODE
+        value: local
       - key: DATABASE_URL
-        sync: false
-      - key: OIDC_ISSUER
-        sync: false
-      - key: OIDC_AUDIENCE
-        sync: false
-      - key: OIDC_JWKS_URL
         sync: false

@@ -42,6 +42,8 @@ test("Energy endpoint validates input and calculates units", async () => {
 });
 test("Unconfigured auth fails closed rather than granting access", async () => {
   const before = process.env.OIDC_JWKS_URL;
+  const previousMode = process.env.AUTH_MODE;
+  process.env.AUTH_MODE = "oidc";
   delete process.env.OIDC_JWKS_URL;
   try {
     assert.equal(
@@ -51,6 +53,8 @@ test("Unconfigured auth fails closed rather than granting access", async () => {
     );
   } finally {
     if (before) process.env.OIDC_JWKS_URL = before;
+    if (previousMode) process.env.AUTH_MODE = previousMode;
+    else delete process.env.AUTH_MODE;
   }
 });
 test("Unknown route returns uniform JSON 404", async () =>

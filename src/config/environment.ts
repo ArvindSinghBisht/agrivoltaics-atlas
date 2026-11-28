@@ -4,7 +4,13 @@ const databaseSchema = z.object({
   DATABASE_URL: z
     .string()
     .url()
-    .refine((v) => ["postgres:", "postgresql:"].includes(new URL(v).protocol)),
+    .refine((v) => {
+      try {
+        return ["postgres:", "postgresql:"].includes(new URL(v).protocol);
+      } catch {
+        return false;
+      }
+    }),
   DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(5),
   DB_QUERY_TIMEOUT_MS: z.coerce
     .number()

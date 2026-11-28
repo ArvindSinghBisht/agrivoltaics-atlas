@@ -1,7 +1,7 @@
 from pathlib import Path
 import json
 resources=json.loads(Path('src/generated/resources.json').read_text())
-api={'openapi':'3.1.0','info':{'title':'IAA portal backend','version':'0.3.0','description':'WP1 GIS, WP2 versioned planning and WP3 governed monitoring. See START_HERE.md for setup and method limitations.'},'servers':[{'url':'http://localhost:3000/api/v1'}],'components':{'securitySchemes':{'bearerAuth':{'type':'http','scheme':'bearer','bearerFormat':'JWT'},'planningToken':{'type':'apiKey','in':'header','name':'X-Planning-Token'}},'schemas':{}},'paths':{}}
+api={'openapi':'3.1.0','info':{'title':'IAA portal backend','version':'0.5.0','description':'WP1 GIS, WP2 versioned planning and WP3 governed monitoring. See START_HERE.md for setup and method limitations.'},'servers':[{'url':'http://localhost:3000/api/v1'}],'components':{'securitySchemes':{'bearerAuth':{'type':'http','scheme':'bearer','bearerFormat':'Opaque session token or OIDC JWT'},'planningToken':{'type':'apiKey','in':'header','name':'X-Planning-Token'}},'schemas':{}},'paths':{}}
 reserved={'id','created_at','approved_at','approved_by'}
 states={'data.dataset_versions','mon.form_versions','plan.method_versions'}
 for table,d in resources.items():
@@ -47,12 +47,24 @@ for method,path,scope in endpoints:
  if method in ['POST','PUT','PATCH']:op['requestBody']={'content':{'application/json':{'schema':{'type':'object','description':'Validated by service-specific Zod schema. Concrete examples in docs/WORKFLOWS.md.'}}}}
  if path=='/files' and method=='POST':op['requestBody']={'required':True,'content':{'application/octet-stream':{'schema':{'type':'string','format':'binary'}}},'description':'Raw file bytes, Content-Type matching supported MIME and X-File-Name header; max 5 MiB.'}
  api['paths'].setdefault(path,{})[method.lower()]=op
+
+api['components']['securitySchemes']['cookieAuth']={'type':'apiKey','in':'cookie','name':'iaa_session'}
+api['components']['schemas']['Login']={'type':'object','required':['email','password'],'additionalProperties':False,'properties':{'email':{'type':'string','format':'email'},'password':{'type':'string','minLength':1,'maxLength':128,'writeOnly':True}}}
+api['components']['schemas']['CreateAccount']={'type':'object','required':['email','displayName','password','role'],'additionalProperties':False,'properties':{'email':{'type':'string','format':'email'},'displayName':{'type':'string'},'password':{'type':'string','minLength':12,'maxLength':128,'writeOnly':True},'role':{'type':'string','enum':['system_admin','reviewer','data_steward','project_user','management']},'organisationId':{'type':'string','format':'uuid'}}}
+for p,method,schema in [('/auth/login','post','Login'),('/users','post','CreateAccount')]:
+ api['paths'][p][method]['requestBody']={'required':True,'content':{'application/json':{'schema':{'$ref':'#/components/schemas/'+schema}}}}
+for group,entities in json.loads(Path('src/generated/business-entities.json').read_text()).items():
+ for entity,key in entities.items():
+  path='/admin/'+group+'/'+entity
+  if path in api['paths']:api['paths'][path]['post']['requestBody']={'required':True,'content':{'application/json':{'schema':{'$ref':'#/components/schemas/'+key},'examples':{}}},'description':'Snake_case schema fields or their camelCase equivalents are accepted by this business endpoint.'}
+api['info']['description']='Runnable IAA application backend: password/session login or OIDC, administration, WP1 GIS, WP2 planning, WP3 monitoring. Start with npm run setup; no manual SQL execution is required.'
+
 Path('docs/openapi.json').write_text(json.dumps(api,indent=2)+'\n')
 lines=['# Resource API index','','All endpoints start `/api/v1`. Use `/manage/resources/<resource>` for GET/POST and `/manage/resources/<resource>/<record-id>` for PATCH. DELETE is enabled only on scoped resources. Reference/configuration rows are retired or superseded rather than deleted.','','| Resource | Scope | List parentId |','| --- | --- | --- |']
 for table,d in resources.items():lines.append(f"| `{table}` | {d['scope']} | "+({'admin':'Not required','profile':'Project version UUID','submission':'Submission revision UUID','project':'Project UUID'}[d['scope']])+' |')
 lines+=['','The checked-in OpenAPI file contains exact writable columns and required fields for each resource. SQL constraints enforce units/ranges/references. State and approval fields are controlled by workflow endpoints.','',f'{len(resources)} allowlisted resources; {len(endpoints)} explicit workflow/public routes. This is not arbitrary SQL/table access.']
 Path('docs/RESOURCE_APIS.md').write_text('\n'.join(lines)+'\n')
-collection={'info':{'name':'IAA backend 0.3','schema':'https://schema.getpostman.com/json/collection/v2.1.0/collection.json'},'variable':[{'key':'baseUrl','value':'http://localhost:3000/api/v1'},{'key':'accessToken','value':''},{'key':'planningToken','value':''}],'item':[]}
+collection={'info':{'name':'IAA backend 0.4','schema':'https://schema.getpostman.com/json/collection/v2.1.0/collection.json'},'variable':[{'key':'baseUrl','value':'http://localhost:3000/api/v1'},{'key':'accessToken','value':''},{'key':'planningToken','value':''}],'item':[]}
 for method,path,scope in endpoints:
  headers=[] if scope=='public' else [{'key':'X-Planning-Token','value':'{{planningToken}}'}] if scope=='planning' else [{'key':'Authorization','value':'Bearer {{accessToken}}'}]
  collection['item'].append({'name':method+' '+path,'request':{'method':method,'header':headers,'url':'{{baseUrl}}'+re.sub(r'\{(\w+)\}',r':\1',path)}})

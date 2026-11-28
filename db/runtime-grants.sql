@@ -107,3 +107,9 @@ GRANT SELECT,INSERT,UPDATE ON ops.api_rate_limits TO iaa_app;
 GRANT SELECT,INSERT,UPDATE ON content.queries TO iaa_app;
 GRANT SELECT,INSERT ON content.query_responses TO iaa_app;
 GRANT SELECT,INSERT,UPDATE ON mon.beneficiaries TO iaa_app;
+-- Application-managed password login/session storage (migration 007).
+GRANT SELECT,INSERT,UPDATE ON iaa_auth.credentials,iaa_auth.sessions TO iaa_app;
+GRANT DELETE ON iaa_auth.user_roles TO iaa_app;
+
+GRANT USAGE ON SCHEMA wp1 TO iaa_app;
+GRANT SELECT ON ALL TABLES IN SCHEMA wp1 TO iaa_app;

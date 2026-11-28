@@ -1,43 +1,52 @@
-# IAA portal backend — version 0.3
+# WP1 field-atlas layout
 
-Next.js / TypeScript APIs for WP1, WP2, WP3 and administration, with PostgreSQL/PostGIS behind a server-side repository layer.
+Current interface: a location sheet beside an interactive national map, organised around practical questions. See docs/FIELD_ATLAS_LAYOUT.md. This replaces the earlier premium/guided visual editions while retaining the data and API workflow.
 
-**Start with [START_HERE.md](START_HERE.md).**
+# Premium map workspace
 
-## Architecture
+See docs/PREMIUM_UI.md for the new visual edition and the longitude-wrapping fix. Run instructions and the PostgreSQL-backed source-data workflow below remain applicable.
 
-Browser → explicit API route → controller → validated service and permissions → repository → PostgreSQL/PostGIS.
+# Guided WP1 interface update
 
-- Native route modules under `src/app/api/v1/`, rather than a single routing switch.
-- Thin domain controllers under `src/controllers/`.
-- Business workflows under `src/services/`; no direct database queries in routes/controllers/services.
-- Parameterized queries under `src/repositories/`; connection pooling and atomic transactions under `src/infrastructure/database/`.
-- OIDC JWT verification, organisation/project scope, strict request validation, explicit CORS and consistent request-ID errors.
-- Existing schema, data publication gates, planning method/version pins, monitoring review history and audit controls retained.
-- Browser source-pack reads now use `/api/v1/wp1/information-layer` endpoints. The supplied reference pack remains distinct from approved database publications.
+This edition adds location-first navigation, five main tasks, on-demand filters, a persistent map, a layout illustration, and expandable learning questions. See docs/GUIDED_UI_UPDATE.md. All seven uploaded datasets and their PostgreSQL-backed APIs are retained.
 
-## Commands
+# IAA WP1 full-stack application — 0.5
+
+WP1 now renders database-backed source records through Next.js APIs. The browser contains no embedded project, facility, livestock or production datasets. The supplied CSV files are private server-side import inputs; HTTP reads use PostgreSQL, not CSV fallbacks.
 
 ```powershell
 npm ci
+npm run setup
 npm run dev
-npm run typecheck
-npm test
-npm run build
-npm start
 ```
 
-`npm test` is self-contained: unit/architecture/route tests plus actual SQL lifecycle tests using embedded PostgreSQL/PostGIS. No Neon credentials or Docker are needed for that suite. Production still connects to PostgreSQL through `pg`; the embedded database is a development-test dependency only.
+Use your working `.env` database settings. Setup applies internal application updates, initializes administrator sign-in, and imports all seven supplied CSVs automatically. No manual SQL execution is required.
 
-Actual database-backed endpoints require a configured DATABASE_URL and applied migrations. Protected endpoints additionally require your OIDC provider and provisioned subjects. See START_HERE.md. No credentials or authentication bypass are shipped.
+Open **http://localhost:3000/portal/index.html** (or the site root) for WP1. Public browsing requires no login. Administration is at **http://localhost:3000/backend/**.
 
-## Documentation
+See [START_HERE.md](START_HERE.md) for Windows setup, [docs/WP1_FULLSTACK.md](docs/WP1_FULLSTACK.md) for data flow and endpoints, and [docs/DEPLOYMENT_WP1.md](docs/DEPLOYMENT_WP1.md) for Render/Vercel deployment.
 
-- [Professional refactor and verification](docs/PROFESSIONAL_BACKEND.md)
-- [Workflow request examples](docs/WORKFLOWS.md)
-- [Resource API index](docs/RESOURCE_APIS.md)
-- OpenAPI: `docs/openapi.json`, served at `/api/v1/openapi`
-- Postman: `docs/IAA.postman_collection.json`
-- [Deployment and operations](docs/OPERATIONS.md)
+## Source collections
 
-Scientific-method and live-deployment boundaries remain explicit; software tests do not imply partner approval of analytical formulas.
+| Collection | Source rows |
+| --- | ---: |
+| Agrivoltaic sites | 39 |
+| Cold-chain projects | 394 |
+| Food-grain production | 495 |
+| FPO hubs | 903 |
+| Egg production | 5,099 |
+| Irrigation typology (source label; fields describe road lengths) | 37 |
+| Mandis | 85 |
+| **Total** | **7,052** |
+
+Counts in the dashboard are calculated by the backend; this table documents the uploaded release. All original nonempty records and source columns are retained. Coordinates, historical geography names, units and quality notes remain visible. Missing coordinates are not geocoded or fabricated. No feeder/substation/weather/policy sources were supplied.
+
+## Data changes
+
+Update a CSV in `data/wp1-source/`, preserving its header, then run `npm run data:import` using the migration-owner connection. Imports are atomic, checksum-aware and repeatable; unchanged files are skipped. Refresh the dashboard to see new database values. The canonical project-review APIs and uploaded source-record APIs are separate: creating a project draft in the older administration console does not automatically add it to this uploaded source release.
+
+## Verification
+
+`npm run verify` runs TypeScript, SQL-backed automated tests, production build, HTTP smoke checks and frontend DOM integration against a disposable PostgreSQL/PostGIS database. Native browser checks are also provided as `npm run test:browser` and require Chrome/Chromium (`CHROMIUM_PATH` on your machine). See VERIFICATION.json for checks actually executed here.
+
+Existing authentication, administration, planning and monitoring API modules remain in the source for compatibility. This release's public frontend is WP1. Your live Neon instance was not changed during package preparation.

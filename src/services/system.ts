@@ -2,7 +2,7 @@ import * as repository from "@/repositories/system.repository";
 import { projectAccess, type Actor } from "@/lib/auth";
 import { ApiError } from "@/lib/http";
 export function health() {
-  return { status: "ok", service: "iaa-api", version: "0.3.0" };
+  return { status: "ok", service: "iaa-api", version: "0.5.0" };
 }
 export async function readiness() {
   try {

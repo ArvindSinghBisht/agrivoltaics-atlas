@@ -30,7 +30,11 @@ function originHeaders(req: Request): Record<string, string> {
       "ORIGIN_NOT_ALLOWED",
       "This origin is not allowed by the API",
     );
-  return { "Access-Control-Allow-Origin": origin, Vary: "Origin" };
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Credentials": "true",
+    Vary: "Origin",
+  };
 }
 export function route(options: RouteOptions, action: Action) {
   return async (request: Request, context: NextContext = {}) => {
@@ -42,7 +46,8 @@ export function route(options: RouteOptions, action: Action) {
           : undefined;
       const params = (await context.params) ?? {};
       for (const [key, value] of Object.entries(params))
-        if (key === "id" || key === "recordId") uuid.parse(value);
+        if (key === "id" || key === "recordId" || key.endsWith("Id"))
+          uuid.parse(value);
       if (options.planningLimit) await publicPlanningLimit(request);
       let input: unknown;
       if (options.body === "json") {

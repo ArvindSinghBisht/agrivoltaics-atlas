@@ -1,3 +1,4 @@
+import * as accountRepository from "@/repositories/accounts.repository";
 import * as repository from "@/repositories/administration.repository";
 import { z } from "zod";
 import { unitOfWork as transaction } from "@/infrastructure/database/unit-of-work";
@@ -57,6 +58,7 @@ export async function deactivate(a: Actor, id: string) {
   return transaction(async (c) => {
     const r = (await repository.updateIaaAuthUsers([id], c)).rows[0];
     if (!r) throw new ApiError(404, "NOT_FOUND", "User not found");
+    await accountRepository.revokeAll(id, c);
     await audit(c, a, "iaa_auth.users", id, "user_disabled");
     return r;
   });

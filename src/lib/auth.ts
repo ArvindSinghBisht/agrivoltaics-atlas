@@ -1,3 +1,5 @@
+import { authenticationMode } from "@/config/authentication";
+import { authenticateLocal } from "@/services/accounts";
 import * as repository from "@/repositories/auth.repository";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import type { PoolClient } from "pg";
@@ -5,11 +7,13 @@ import type { PoolClient } from "pg";
 import { ApiError } from "./http";
 export type Actor = {
   id: string;
+  sessionId?: string;
   organisationId: string | null;
   roles: { code: string; organisation_id: string | null }[];
 };
 let keys: ReturnType<typeof createRemoteJWKSet> | undefined;
 export async function authenticate(req: Request): Promise<Actor> {
+  if (authenticationMode() === "local") return authenticateLocal(req);
   const { OIDC_JWKS_URL, OIDC_ISSUER, OIDC_AUDIENCE } = process.env;
   if (!OIDC_JWKS_URL || !OIDC_ISSUER || !OIDC_AUDIENCE)
     throw new ApiError(

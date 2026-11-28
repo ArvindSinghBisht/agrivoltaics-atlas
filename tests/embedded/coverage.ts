@@ -1,3 +1,4 @@
+import ExcelJS from "exceljs";
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 import { createServer } from "node:http";
@@ -180,6 +181,57 @@ export async function additionalCoverage(
     },
   );
   await t.test(
+    "XLSX workbooks load through the application importer",
+    async () => {
+      const version = await resourceWrite(a, "data.dataset_versions", {
+        dataset_id: datasetId,
+        version_label: "xlsx-test",
+      });
+      const unit = (await db.query("SELECT id FROM core.units WHERE code='mm'"))
+        .rows[0];
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet("Observations");
+      sheet.addRow(["metric", "start", "end", "value"]);
+      sheet.addRow([
+        "solar_radiation",
+        new Date("2026-01-01T00:00:00Z"),
+        new Date("2026-01-31T00:00:00Z"),
+        125,
+      ]);
+      const bytes = await workbook.xlsx.writeBuffer();
+      const mime =
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+      const file = await upload(
+        a,
+        new Request("http://localhost/api/v1/files", {
+          method: "POST",
+          headers: { "Content-Type": mime, "X-File-Name": "observations.xlsx" },
+          body: new Uint8Array(bytes),
+        }),
+      );
+      await reviewFile(b, file.id, {
+        status: "clean",
+        reason: "Workbook reviewed",
+      });
+      const result = await runImport(a, {
+        datasetVersionId: version.id,
+        fileId: file.id,
+        sheet: "Observations",
+        target: "wp1.environment_observations",
+        headerRows: 1,
+        mapping: { metric_code: 0, period_start: 1, period_end: 2, value: 3 },
+        constants: {
+          area_id: areaId,
+          unit_id: unit.id,
+          resolution: "district",
+        },
+        idempotencyKey: "xlsx-import-test-001",
+      });
+      assert.equal(result.row_counts.accepted, 1);
+      assert.equal(result.row_counts.quarantined, 0);
+    },
+  );
+  await t.test(
     "Approved reporting fields cannot be moved into another draft form",
     async () => {
       const field = (
@@ -236,10 +288,12 @@ export async function additionalCoverage(
       );
       const port = (server.address() as { port: number }).port;
       const previous = {
+        mode: process.env.AUTH_MODE,
         url: process.env.OIDC_JWKS_URL,
         issuer: process.env.OIDC_ISSUER,
         audience: process.env.OIDC_AUDIENCE,
       };
+      process.env.AUTH_MODE = "oidc";
       process.env.OIDC_JWKS_URL = `http://127.0.0.1:${port}/jwks`;
       process.env.OIDC_ISSUER = "https://issuer.test";
       process.env.OIDC_AUDIENCE = "iaa-api";
@@ -275,6 +329,7 @@ export async function additionalCoverage(
         assert.equal(bad.status, 401);
       } finally {
         for (const [key, value] of [
+          ["AUTH_MODE", previous.mode],
           ["OIDC_JWKS_URL", previous.url],
           ["OIDC_ISSUER", previous.issuer],
           ["OIDC_AUDIENCE", previous.audience],
