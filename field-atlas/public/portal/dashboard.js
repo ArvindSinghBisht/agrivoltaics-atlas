@@ -24,7 +24,38 @@ const state = {
   points: [],
   pin: null,
   fit: true,
+  explore: {
+    q: "",
+    active: new Set(),
+    reading: "",
+    listState: "",
+    focus: "",
+    task: "",
+    generation: 0,
+    ready: false,
+    last: null,
+  },
 };
+const EXPLORE_TASKS = [
+  {
+    id: "crop",
+    label: "Find a site by crop",
+    layers: ["agrivoltaics"],
+    reading: "agrivoltaics",
+  },
+  {
+    id: "markets",
+    label: "See markets and cold chain",
+    layers: ["mandis", "cold-chain", "fpos"],
+    reading: "mandis",
+  },
+  {
+    id: "production",
+    label: "Read production for a place",
+    layers: ["food-grains", "egg-production"],
+    reading: "food-grains",
+  },
+];
 const colours = [
   "#17764f",
   "#b98f55",
@@ -204,6 +235,334 @@ function fitMap() {
       maxZoom: 12,
     });
 }
+function exploreCount(key) {
+  return (
+    state.summary?.counts?.find((c) => c.dataset_key === key) || {
+      records: 0,
+      mapped: 0,
+    }
+  );
+}
+function exploreCountLabel(count) {
+  if (!count?.records) return "";
+  const listed = count.records.toLocaleString("en-IN");
+  const located = count.mapped.toLocaleString("en-IN");
+  if (!count.mapped) return listed + " listed · none with a location";
+  if (count.mapped < count.records)
+    return located + " with a location · " + listed + " listed";
+  return located + " with a location";
+}
+function ensureExplore() {
+  const keys = (state.summary?.datasets || []).map((d) => d.key);
+  if (!state.explore.ready) {
+    const first = keys.includes("agrivoltaics") ? "agrivoltaics" : keys[0] || "";
+    state.explore.active = new Set(first ? [first] : []);
+    state.explore.reading = first;
+    state.explore.task = first === "agrivoltaics" ? "crop" : "";
+    state.explore.ready = true;
+  }
+  for (const key of [...state.explore.active])
+    if (!keys.includes(key)) state.explore.active.delete(key);
+  if (state.explore.reading && !keys.includes(state.explore.reading))
+    state.explore.reading = [...state.explore.active][0] || "";
+}
+function paintExploreChrome() {
+  ensureExplore();
+  const datasets = state.summary?.datasets || [];
+  const byKey = (key) => datasets.find((d) => d.key === key);
+  $("explore-tasks").innerHTML = EXPLORE_TASKS.filter((t) =>
+    t.layers.some(byKey),
+  )
+    .map((t) => {
+      const on = state.explore.task === t.id;
+      return (
+        '<button type="button" class="' +
+        (on ? "on" : "") +
+        '" data-explore="task:' +
+        t.id +
+        '" aria-pressed="' +
+        (on ? "true" : "false") +
+        '">' +
+        e(t.label) +
+        "</button>"
+      );
+    })
+    .join("");
+  $("explore-layers").innerHTML = datasets
+    .map((d) => {
+      const on = state.explore.active.has(d.key);
+      const em = exploreCountLabel(exploreCount(d.key));
+      return (
+        '<button type="button" class="iaa-check' +
+        (on ? " on" : "") +
+        '" data-explore="layer:' +
+        e(d.key) +
+        '" aria-pressed="' +
+        (on ? "true" : "false") +
+        '"><span class="box" aria-hidden="true"></span><span>' +
+        e(d.title) +
+        "</span>" +
+        (em ? "<em>" + e(em) + "</em>" : "") +
+        "</button>"
+      );
+    })
+    .join("");
+  const active = [...state.explore.active];
+  const reading = $("explore-reading");
+  if (active.length > 1) {
+    reading.hidden = false;
+    reading.innerHTML = active
+      .map((key) => {
+        const d = byKey(key);
+        const on = key === state.explore.reading;
+        return (
+          '<button type="button" role="tab" aria-selected="' +
+          (on ? "true" : "false") +
+          '" class="' +
+          (on ? "on" : "") +
+          '" data-explore="read:' +
+          e(key) +
+          '">' +
+          e(d ? d.title : key) +
+          "</button>"
+        );
+      })
+      .join("");
+  } else {
+    reading.hidden = true;
+    reading.innerHTML = "";
+  }
+}
+function rowMeta(row) {
+  const bits = [row.district, row.state].filter(Boolean);
+  const raw = row.raw || {};
+  if (raw.capacity_mw) bits.push(raw.capacity_mw + " MW");
+  else if (raw.crop_name) bits.push(raw.crop_name);
+  else if (raw.status) bits.push(raw.status);
+  else if (row.year) bits.push(row.year);
+  return {
+    bits: bits.join(" · ") || row.dataset_title || "Source record",
+    located: row.latitude !== null && row.latitude !== undefined,
+  };
+}
+function rowButton(row) {
+  const meta = rowMeta(row);
+  const on = state.explore.focus === row.id;
+  return (
+    '<button type="button" class="inspire-row' +
+    (on ? " on" : "") +
+    '" data-explore="open:' +
+    e(row.id) +
+    '"><i style="background:' +
+    colour(row.dataset_key) +
+    '"></i><span><strong>' +
+    e(row.name) +
+    "</strong><small>" +
+    e(meta.bits) +
+    (meta.located ? "" : " · no location") +
+    "</small></span></button>"
+  );
+}
+function detailLines(row) {
+  const lines = [
+    ["State", row.state],
+    ["District", row.district],
+    ["Period", row.year],
+  ];
+  const skip = new Set([
+    "latitude",
+    "longitude",
+    "state_name",
+    "source_state",
+    "source_district",
+    "city",
+    "city_town",
+    "area_name",
+    "year",
+    "agricultural_year",
+    "name",
+    "project_name",
+  ]);
+  for (const [key, field] of Object.entries(row.raw || {})) {
+    if (!field || skip.has(key) || String(key).startsWith("unnamed_")) continue;
+    lines.push([label(key), field]);
+    if (lines.length >= 8) break;
+  }
+  return lines.filter((pair) => pair[1]);
+}
+function detailHtml(row) {
+  return (
+    '<div class="inspire-detail"><h3>' +
+    e(row.name) +
+    "</h3>" +
+    detailLines(row)
+      .map(
+        (pair) =>
+          "<p><span>" + e(pair[0]) + "</span><b>" + e(value(pair[1])) + "</b></p>",
+      )
+      .join("") +
+    '<div class="actions"><button type="button" data-open="' +
+    e(row.id) +
+    '">View source record</button>' +
+    (row.latitude != null
+      ? '<button type="button" class="quiet" data-locate="' +
+        e(row.id) +
+        '">Nearby records</button>'
+      : "") +
+    "</div></div>"
+  );
+}
+function paintSearch(page) {
+  state.explore.last = { mode: "search", page };
+  const groups = new Map();
+  for (const row of page.items) {
+    if (!groups.has(row.dataset_key)) groups.set(row.dataset_key, []);
+    groups.get(row.dataset_key).push(row);
+  }
+  if (!groups.size) {
+    $("explore-dynamic").innerHTML =
+      '<p class="inspire-empty">Nothing in the source records matches “' +
+      e(state.explore.q) +
+      "”.</p>";
+    return;
+  }
+  const summary = [...groups]
+    .map(([key, rows]) => {
+      const dataset = state.summary.datasets.find((x) => x.key === key);
+      return e(dataset?.title || key) + " <b>" + rows.length.toLocaleString("en-IN") + "</b>";
+    })
+    .join(" · ");
+  let body = "";
+  for (const [key, rows] of groups) {
+    const dataset = state.summary.datasets.find((x) => x.key === key);
+    body +=
+      '<p class="small muted">' +
+      e(dataset?.title || key) +
+      "</p>" +
+      rows.slice(0, 4).map(rowButton).join("") +
+      (rows.length > 4
+        ? '<p class="small muted">' +
+          (rows.length - 4).toLocaleString("en-IN") +
+          " more in this result</p>"
+        : "");
+  }
+  const hit = page.items.find((row) => row.id === state.explore.focus);
+  $("explore-dynamic").innerHTML =
+    '<p class="inspire-stats">' +
+    summary +
+    (page.total > page.items.length
+      ? ' <span class="small muted">· first ' +
+        page.items.length.toLocaleString("en-IN") +
+        " of " +
+        page.total.toLocaleString("en-IN") +
+        "</span>"
+      : "") +
+    '</p><div class="inspire-list">' +
+    body +
+    "</div>" +
+    (hit ? detailHtml(hit) : "");
+}
+function paintLayer(key, facet, page) {
+  state.explore.last = { mode: "layer", key, facet, page };
+  const dataset = state.summary.datasets.find((x) => x.key === key);
+  const count =
+    (facet.counts || []).find((x) => x.dataset_key === key) || exploreCount(key);
+  const located = !count.mapped
+    ? "none with a location"
+    : count.mapped < count.records
+      ? "<b>" +
+        count.mapped.toLocaleString("en-IN") +
+        "</b> with a location · " +
+        (count.records - count.mapped).toLocaleString("en-IN") +
+        " listed without one"
+      : "<b>" + count.mapped.toLocaleString("en-IN") + "</b> with a location";
+  const states = facet.facets?.states || [];
+  const picked = state.explore.listState;
+  let body = "";
+  if (!picked && states.length > 1 && count.records > 18) {
+    body = states
+      .map(
+        (name) =>
+          '<button type="button" class="inspire-row" data-explore="state:' +
+          encodeURIComponent(name) +
+          '"><i style="background:' +
+          colour(key) +
+          '"></i><span><strong>' +
+          e(name) +
+          "</strong><small>Open records</small></span></button>",
+      )
+      .join("");
+  } else {
+    if (picked)
+      body =
+        '<p><button type="button" class="quiet" data-explore="state:">All states</button></p>';
+    body +=
+      page.items.map(rowButton).join("") ||
+      '<p class="inspire-empty">No record matches this list.</p>';
+    if (page.total > page.items.length)
+      body +=
+        '<p class="small muted">Showing ' +
+        page.items.length.toLocaleString("en-IN") +
+        " of " +
+        page.total.toLocaleString("en-IN") +
+        ".</p>";
+  }
+  const hit = page.items.find((row) => row.id === state.explore.focus);
+  $("explore-dynamic").innerHTML =
+    '<p class="inspire-stats"><b>' +
+    Number(count.records || 0).toLocaleString("en-IN") +
+    "</b> " +
+    e((dataset?.title || "records").toLowerCase()) +
+    " · " +
+    located +
+    '</p><p class="small muted">' +
+    e(dataset?.note || "") +
+    '</p><div class="inspire-list">' +
+    body +
+    "</div>" +
+    (hit ? detailHtml(hit) : "");
+}
+async function refreshExplore() {
+  if (!$("explore-dynamic") || !state.summary) return;
+  paintExploreChrome();
+  const generation = ++state.explore.generation;
+  const q = state.explore.q.trim();
+  const box = $("explore-dynamic");
+  if (!state.explore.reading && q.length < 2) {
+    state.explore.last = null;
+    box.innerHTML =
+      '<p class="inspire-empty">Choose a task, or open More layers.</p>';
+    return;
+  }
+  box.innerHTML = '<p class="inspire-empty">Loading the source records…</p>';
+  const shared = { district: filters.district, year: filters.year };
+  try {
+    if (q.length >= 2) {
+      const page = await api("records", { ...shared, state: filters.state, q, limit: 200 });
+      if (generation !== state.explore.generation) return;
+      paintSearch(page);
+      return;
+    }
+    const reading = state.explore.reading;
+    const [facet, page] = await Promise.all([
+      api("summary", { dataset: reading, state: filters.state, ...shared }),
+      api("records", {
+        dataset: reading,
+        state: state.explore.listState || filters.state,
+        ...shared,
+        limit: 40,
+      }),
+    ]);
+    if (generation !== state.explore.generation) return;
+    paintLayer(reading, facet, page);
+  } catch (error) {
+    if (generation !== state.explore.generation) return;
+    box.innerHTML =
+      '<p class="inspire-empty">' +
+      e(error.message || "The records did not load.") +
+      "</p>";
+  }
+}
 async function load() {
   const generation = ++state.request;
   notice.hidden = true;
@@ -227,7 +586,7 @@ async function load() {
               state.pin.lat.toFixed(4) +
               ", " +
               state.pin.lng.toFixed(4)
-            : "Choose a location to get started.";
+            : "Search a farm, a state, or a record.";
     state.points = features.features;
     state.page = page;
     $("map-coordinates").textContent = state.pin
@@ -238,6 +597,7 @@ async function load() {
         " SOURCE COLLECTIONS";
     syncFacets();
     drawMap();
+    refreshExplore();
     $("status").textContent =
       summary.total.toLocaleString() +
       " matching records · " +
@@ -248,6 +608,10 @@ async function load() {
     if (generation !== state.request) return;
     markers.clearLayers();
     state.page = null;
+    const exploreBox = $("explore-dynamic");
+    if (exploreBox)
+      exploreBox.innerHTML =
+        '<p class="inspire-empty">Source records did not load. Refresh data once the database is connected.</p>';
     content.innerHTML =
       heading(
         "WP1",
@@ -375,7 +739,7 @@ async function render(generation = state.request) {
       heading(
         "Location",
         filters.district || filters.state || "India",
-        "Select a place on the map or choose a state and district.",
+        "Search in Explore, or choose a state and district.",
       ) +
       '<button class="location-picker" data-action="choose"><span>State / district</span><strong>' +
       e(
@@ -534,7 +898,7 @@ async function render(generation = state.request) {
       heading(
         "Learn",
         "Solar and farming, explained simply",
-        "Open a question to understand the basics, then explore a location on the map.",
+        "Open a question to understand the basics, then search a place in Explore.",
       ) +
       '<div class="learning-list"><details open><summary>What is agrivoltaics?</summary><p>It means using the same land for agriculture and solar electricity. The design needs to leave enough room and suitable light for the intended farming activity.</p></details><details><summary>What does the map show?</summary><p>Points represent source records with supplied coordinates. Select a point to see its original information. A missing point does not mean a facility does not exist; its coordinates may not have been supplied.</p></details><details><summary>What do panel height and spacing change?</summary><p>They affect the space below and between panels, and how shadows fall. Use “Try a solar layout” to explore the geometry using your own inputs.</p></details><details><summary>Does more shade mean better crops?</summary><p>Not automatically. Crop response depends on the crop, local weather, water and the design. This portal does not invent crop-yield predictions from a shading diagram.</p></details><details><summary>Where does the information come from?</summary>' +
       s.datasets
@@ -633,7 +997,8 @@ async function openRecord(id) {
       '</div><div id="nearby-content"></div>';
     if (!$("record-dialog").open) $("record-dialog").showModal();
     if (row.latitude !== null) {
-      map.flyTo([row.latitude, row.longitude], Math.max(map.getZoom(), 11));
+      if ($("map-shell").offsetParent)
+        map.flyTo([row.latitude, row.longitude], Math.max(map.getZoom(), 11));
       await nearby(row.latitude, row.longitude, "nearby-content");
     }
   } catch (error) {
@@ -707,30 +1072,21 @@ $("tabs").onclick = (event) => {
 };
 $("search").onsubmit = (event) => {
   event.preventDefault();
-  filters.q = $("query").value.trim();
-  const match = state.summary?.facets.states.find(
-    (x) => x.toLowerCase() === filters.q.toLowerCase(),
-  );
-  if (match) {
-    filters.state = match;
-    filters.district = "";
-    filters.q = "";
-    state.fit = true;
-    selectView("district");
-    return;
-  }
-  state.offset = 0;
-  state.fit = true;
-  if (!["projects", "explore"].includes(state.view)) {
-    state.view = "explore";
-    document
-      .querySelectorAll("#tabs button")
-      .forEach((b) =>
-        b.classList.toggle("active", b.dataset.view === state.view),
-      );
-  }
-  load();
+  state.explore.q = $("query").value.trim();
+  state.explore.listState = "";
+  state.explore.focus = "";
+  const box = $("explore-q");
+  if (box) box.value = state.explore.q;
+  if (state.view !== "home") selectView("home");
+  else refreshExplore();
 };
+$("explore-q").addEventListener("input", () => {
+  state.explore.q = $("explore-q").value;
+  $("query").value = state.explore.q;
+  state.explore.listState = "";
+  clearTimeout(state.explore.timer);
+  state.explore.timer = setTimeout(() => refreshExplore(), 250);
+});
 for (const key of [
   "dataset",
   "state",
@@ -844,16 +1200,56 @@ document.addEventListener("click", async (event) => {
     if (b.dataset.locate) {
       const r = await api("records/" + encodeURIComponent(b.dataset.locate));
       if (r.latitude !== null) {
-        map.flyTo([r.latitude, r.longitude], 12);
-        $("record-dialog").close();
-        state.view = "explore";
-        await load();
+        if ($("map-shell").offsetParent)
+          map.flyTo([r.latitude, r.longitude], 12);
         content.insertAdjacentHTML(
           "afterbegin",
           '<div class="card" id="location-nearby">Loading nearby records…</div>',
         );
         await nearby(r.latitude, r.longitude, "location-nearby");
       }
+      return;
+    }
+    if (b.dataset.explore != null) {
+      const raw = b.dataset.explore;
+      const cut = raw.indexOf(":");
+      const kind = cut < 0 ? raw : raw.slice(0, cut);
+      const picked = decodeURIComponent(cut < 0 ? "" : raw.slice(cut + 1));
+      const keys = new Set((state.summary?.datasets || []).map((d) => d.key));
+      if (kind === "task") {
+        const task = EXPLORE_TASKS.find((t) => t.id === picked);
+        if (!task) return;
+        state.explore.task = task.id;
+        state.explore.active = new Set(task.layers.filter((k) => keys.has(k)));
+        state.explore.reading = state.explore.active.has(task.reading)
+          ? task.reading
+          : [...state.explore.active][0] || "";
+        state.explore.listState = "";
+        state.explore.focus = "";
+      } else if (kind === "layer") {
+        state.explore.task = "";
+        if (state.explore.active.has(picked)) state.explore.active.delete(picked);
+        else state.explore.active.add(picked);
+        if (!state.explore.active.has(state.explore.reading))
+          state.explore.reading = [...state.explore.active][0] || "";
+        state.explore.listState = "";
+        state.explore.focus = "";
+      } else if (kind === "read") {
+        state.explore.reading = picked;
+        state.explore.listState = "";
+        state.explore.focus = "";
+      } else if (kind === "state") {
+        state.explore.listState = picked;
+        state.explore.focus = "";
+      } else if (kind === "open") {
+        state.explore.focus = state.explore.focus === picked ? "" : picked;
+        const last = state.explore.last;
+        if (last?.mode === "search") paintSearch(last.page);
+        else if (last?.mode === "layer")
+          paintLayer(last.key, last.facet, last.page);
+        return;
+      }
+      await refreshExplore();
       return;
     }
     if (b.dataset.dataset) {
