@@ -1,29 +1,54 @@
+/* Newsreader (Production Type) and Source Sans 3 (Adobe) are the open-source
+   faces used by public reading and data sites. They replace the cramped
+   Helvetica clone that made the atlas look like a form. */
 @font-face {
-  font-family: Field Sans;
-  src: url("/portal/fonts/AtlasSans-Regular.ttf") format("truetype");
+  font-family: "Source Sans 3";
+  src: url("/portal/fonts/SourceSans3-Regular.ttf") format("truetype");
   font-weight: 400;
+  font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: Field Sans;
-  src: url("/portal/fonts/AtlasSans-Semibold.ttf") format("truetype");
-  font-weight: 600 800;
+  font-family: "Source Sans 3";
+  src: url("/portal/fonts/SourceSans3-Semibold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("/portal/fonts/SourceSans3-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: Newsreader;
+  src: url("/portal/fonts/Newsreader-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: Newsreader;
+  src: url("/portal/fonts/Newsreader-Semibold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
   font-display: swap;
 }
 :root {
-  --ink: #27362e;
-  --muted: #718077;
+  --ink: #24312b;
+  --muted: #5f6d64;
   --green: #286346;
-  --border: #e0e5df;
-  --bg: #f1f4f1;
-  --sheet-width: 370px;
+  --border: #e4ddd2;
+  --bg: #f6f3ec;
+  --sheet-width: 400px;
+  --sans: "Source Sans 3", "Segoe UI", sans-serif;
+  --serif: Newsreader, "Iowan Old Style", Georgia, serif;
 }
 body {
-  font:
-    13px/1.55 Field Sans,
-    Arial,
-    sans-serif;
-  background: #f2f5f2;
+  font: 15px/1.5 var(--sans);
+  background: var(--bg);
   color: var(--ink);
 }
 button,
@@ -32,8 +57,8 @@ select {
   font-family: inherit;
 }
 button {
-  border-radius: 3px;
-  font-size: 12px;
+  border-radius: 8px;
+  font-size: 14px;
   transition: background 0.15s;
 }
 button:hover {
@@ -47,8 +72,8 @@ a:focus-visible {
   outline-offset: 3px;
 }
 .quiet {
-  font-size: 11px;
-  border-radius: 3px;
+  font-size: 14px;
+  border-radius: 8px;
 }
 .quiet:hover {
   background: #eef3ee;
@@ -59,14 +84,14 @@ a:focus-visible {
   text-decoration: none;
 }
 header {
-  height: 64px;
-  background: #fff;
-  padding: 10px 22px;
+  height: 76px;
+  background: #fffdf8;
+  padding: 12px 24px;
   gap: 22px;
-  border-bottom: 1px solid #e0e5df;
+  border-bottom: 1px solid var(--border);
 }
 .brand {
-  font-size: 12px;
+  font-size: 15px;
   gap: 12px;
   color: #233f2d;
 }
@@ -75,33 +100,35 @@ header {
   color: #286346;
   border-radius: 0;
   font:
-    600 27px Field Sans,
-    Arial,
-    sans-serif;
-  letter-spacing: -1px;
-  padding: 0 12px 0 0;
+    600 32px/1 var(--serif),
+    Georgia,
+    serif;
+  letter-spacing: -0.5px;
+  padding: 0 14px 0 0;
   border-right: 1px solid #d4dfd4;
 }
 .brand small {
-  font-size: 8px;
-  letter-spacing: 0.11em;
-  margin-top: 3px;
-  color: #7c897e;
+  font-size: 13px;
+  letter-spacing: 0;
+  font-weight: 400;
+  margin-top: 2px;
+  color: #66756b;
 }
 #search {
   max-width: 520px;
   margin-left: auto;
   gap: 0;
   border: 1px solid #d6dfd5;
-  border-radius: 3px;
-  background: #f6f8f5;
-  min-height: 37px;
+  border-radius: 999px;
+  background: #f7f4ee;
+  min-height: 42px;
+  overflow: hidden;
 }
 #query {
   border: 0;
-  font-size: 12px;
+  font-size: 15px;
   background: none;
-  padding-left: 13px;
+  padding-left: 16px;
   border-radius: 0;
 }
 #search button {
@@ -120,15 +147,15 @@ header .quiet {
   color: #6e7c71;
 }
 nav {
-  height: 43px;
-  padding: 0 22px;
+  height: 48px;
+  padding: 0 24px;
   gap: 28px;
-  background: #fff;
-  border-bottom: 1px solid #dce3da;
+  background: #fffdf8;
+  border-bottom: 1px solid var(--border);
   align-items: stretch;
 }
 nav button {
-  font-size: 12px;
+  font-size: 15px;
   background: none;
   border: 0;
   border-radius: 0;
@@ -170,13 +197,13 @@ nav button:hover {
   font-size: 10px;
 }
 #location-context {
-  height: 34px;
-  min-height: 34px;
-  padding: 4px 22px;
-  background: #edf2ec;
-  border-bottom: 1px solid #dce3d9;
-  color: #6a7b6c;
-  font-size: 10px;
+  height: 40px;
+  min-height: 40px;
+  padding: 6px 24px;
+  background: #efeae2;
+  border-bottom: 1px solid var(--border);
+  color: #5c6b62;
+  font-size: 13px;
   flex-wrap: nowrap;
   gap: 10px;
 }
@@ -197,7 +224,7 @@ nav button:hover {
 #workspace {
   display: block;
   position: relative;
-  height: calc(100dvh - 141px);
+  height: calc(100dvh - 164px);
   min-height: 500px;
 }
 #panel {
@@ -217,23 +244,30 @@ nav button:hover {
   scrollbar-width: thin;
   scrollbar-color: #c9d6c3 transparent;
 }
+#panel h1,
+.inspire h2,
+dialog h1 {
+  font-family: var(--serif);
+  font-weight: 560;
+  letter-spacing: -0.3px;
+}
 #panel h1 {
-  font:
-    600 27px/1.25 Field Sans,
-    Arial,
-    sans-serif;
-  letter-spacing: -0.65px;
+  font-size: 32px;
+  line-height: 1.15;
   margin: 6px 0 8px;
 }
 #panel .eyebrow {
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  color: #8a958b;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: #7a6a52;
   font-weight: 600;
 }
 h2 {
-  font-size: 16px;
-  font-weight: 600;
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 560;
+  letter-spacing: -0.3px;
 }
 h3 {
   font-size: 13px;
@@ -1126,15 +1160,17 @@ dialog::backdrop {
 }
 .inspire h2 {
   margin: 0 0 8px;
-  font-size: 28px;
-  letter-spacing: -0.6px;
-  color: #022e3b;
+  font-family: var(--serif);
+  font-size: 34px;
+  font-weight: 560;
+  letter-spacing: -0.4px;
+  color: #1d2c26;
 }
 .inspire-lead {
-  margin: 0 0 16px;
-  font-size: 13.5px;
+  margin: 0 0 18px;
+  font-size: 16px;
   line-height: 1.45;
-  color: #3d4c57;
+  color: #3e4d45;
 }
 .inspire-search {
   display: block;
@@ -1357,4 +1393,59 @@ dialog::backdrop {
     border-bottom: 1px solid #dce3ec;
     margin-bottom: 12px;
   }
+}
+
+/* Lift the leftover micro-labels so the sheet reads like a page, not a spec. */
+.sub,
+.muted,
+.location-picker span,
+.location-picker strong,
+.sheet-section-title,
+.section-number,
+.location-section summary strong,
+.location-section summary small,
+.source-row strong,
+.source-row span,
+.coverage-note,
+.coverage-note p,
+.sheet-note,
+.sheet-links button,
+#map-drag,
+#map-toolbar button,
+#map-legend,
+.map-coordinates,
+.map-foot,
+#layer-control summary,
+.iaa-cluster small,
+.stack-record small {
+  font-size: 13px;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+.location-section summary strong {
+  font-size: 15px;
+  max-width: none;
+}
+.source-row strong {
+  font-size: 14px;
+  max-width: none;
+}
+#map-toolbar {
+  border-radius: 10px;
+}
+.inspire-row {
+  padding: 8px 6px;
+  border-radius: 10px;
+}
+.inspire-row small {
+  font-size: 13px;
+}
+.iaa-cluster {
+  font-family: var(--sans);
+}
+dialog {
+  font-family: var(--sans);
+}
+dialog h1 {
+  font-family: var(--serif);
 }
