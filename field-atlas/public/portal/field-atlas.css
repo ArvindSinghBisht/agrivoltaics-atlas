@@ -415,6 +415,7 @@ h3 {
   min-height: 0;
   height: 100%;
   z-index: 0;
+  background: #e7efe9;
 }
 #map .leaflet-tile-pane {
   filter: saturate(0.38) contrast(0.96);
@@ -449,6 +450,39 @@ h3 {
 #map .leaflet-top.leaflet-left {
   top: 63px;
   left: 8px;
+}
+#map .leaflet-top.leaflet-right {
+  top: 64px;
+  right: 10px;
+}
+#map .leaflet-bottom.leaflet-right {
+  margin-bottom: 14px;
+}
+.iaa-cluster-wrap {
+  background: transparent;
+  border: none;
+}
+.iaa-cluster {
+  min-width: 36px;
+  width: auto;
+  height: auto;
+  min-height: 36px;
+  padding: 3px 8px;
+  border-radius: 18px;
+  background: #16324a;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font: 700 13px/1 Arial, sans-serif;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 8px #18243333;
+}
+.iaa-cluster small {
+  font: 600 8px/1 Arial, sans-serif;
+  letter-spacing: 0.01em;
 }
 #map .leaflet-control-zoom {
   box-shadow: 0 2px 9px #28442312;

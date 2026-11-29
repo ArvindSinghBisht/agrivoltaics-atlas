@@ -65,27 +65,89 @@ const colours = [
   "#61743b",
   "#697c76",
 ];
-const map = L.map("map", { zoomControl: true, worldCopyJump: true }).setView(
-  [22.5, 79],
-  5,
-);
-// India map reference: live provider geometry. No bundled boundary coordinates.
-const tiles=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagery © Esri and its data providers'});
-let indiaReferenceBounds=null,indiaReferenceLayer=null,indiaSatelliteVisible=false;
-map.createPane('indiaReference');map.getPane('indiaReference').style.zIndex='350';map.getPane('indiaReference').style.pointerEvents='none';
-function fitIndiaReference(){if(indiaReferenceBounds)map.fitBounds(indiaReferenceBounds,{paddingTopLeft:[35,65],paddingBottomRight:[35,35],maxZoom:6});}
-async function fetchIndiaReference(){
- const service='https://livingatlas.esri.in/server/rest/services/LivingAtlas/IND_AdminBoundary/MapServer';
- async function query(layer,where,fields){const u=new URL(service+'/'+layer+'/query');for(const [key,value]of Object.entries({where,outFields:fields,returnGeometry:'true',outSR:'4326',geometryPrecision:'6',maxAllowableOffset:'0.002',f:'geojson'}))u.searchParams.set(key,value);const r=await fetch(u);if(!r.ok)throw new Error('Boundary source unavailable');const data=await r.json();if(data.type!=='FeatureCollection'||!data.features?.length)throw new Error('Boundary source unavailable');return data;}
- try{
-  const [country,north,metadata]=await Promise.all([query(0,'1=1','country'),query(1,"state LIKE 'Jammu%' OR state='Ladakh'",'state'),fetch(service+'?f=json').then(r=>{if(!r.ok)throw new Error('Boundary source unavailable');return r.json();})]);
-  indiaReferenceLayer=L.geoJSON(country,{pane:'indiaReference',interactive:false,style:{color:'#426e50',weight:1.7,fillColor:'#f7faf3',fillOpacity:1}}).addTo(map);indiaReferenceBounds=indiaReferenceLayer.getBounds();
-  L.geoJSON(north,{pane:'indiaReference',interactive:false,style:{color:'#6c8d64',weight:1,fill:false},onEachFeature:(feature,layer)=>{const name=feature.properties?.state;if(name)layer.bindTooltip(e(name),{permanent:true,direction:name.includes('Jammu')?'left':'right',offset:name.includes('Jammu')?[-8,7]:[8,-5],className:'india-reference-label'});}}).addTo(map);
-  const credit=metadata.copyrightText||'India administrative boundary source';map.attributionControl.addAttribution('Boundaries: '+e(credit));$('map-note').textContent='India reference boundary · '+credit;
-  if(!filters.state&&!filters.district&&!filters.q)fitIndiaReference();
- }catch{$('map-note').textContent='India reference boundary could not load. Check access to the boundary provider; another political outline has not been substituted.';}
+const indiaBounds = L.latLngBounds([6.4, 67.7], [37.35, 97.75]);
+const indiaReferenceBounds = indiaBounds;
+const map = L.map("map", {
+  zoomControl: false,
+  minZoom: 3,
+  maxZoom: 18,
+  zoomSnap: 0.1,
+  zoomDelta: 0.5,
+  scrollWheelZoom: true,
+  preferCanvas: true,
+  worldCopyJump: false,
+}).setView([22.8, 79.6], 5);
+L.control.zoom({ position: "topright" }).addTo(map);
+L.control.scale({ position: "bottomright", imperial: false }).addTo(map);
+map.createPane("iaaBase");
+map.getPane("iaaBase").style.zIndex = "250";
+map.getPane("iaaBase").style.pointerEvents = "none";
+function fitIndiaReference() {
+  map.fitBounds(indiaBounds, {
+    paddingTopLeft: [35, 65],
+    paddingBottomRight: [35, 35],
+    maxZoom: 6,
+  });
 }
-tiles.on('tileerror',()=>{$('map-note').textContent='Satellite imagery could not load. The India reference outline and source points remain available.';});
+async function loadPortalBasemap() {
+  try {
+    const [india, indiaStates] = await Promise.all([
+      fetch("/portal/india-outline.json").then((response) => {
+        if (!response.ok) throw new Error("outline");
+        return response.json();
+      }),
+      fetch("/portal/india-states.json").then((response) => {
+        if (!response.ok) throw new Error("states");
+        return response.json();
+      }),
+    ]);
+    const base = { pane: "iaaBase", interactive: false };
+    L.geoJSON(india, {
+      ...base,
+      style: {
+        color: "#8aa394",
+        weight: 1.1,
+        fillColor: "#d7e6d8",
+        fillOpacity: 0.92,
+      },
+    }).addTo(map);
+    const grid = L.layerGroup().addTo(map);
+    for (let lon = 68; lon <= 98; lon += 5) {
+      L.polyline(
+        [
+          [6.5, lon],
+          [35.6, lon],
+        ],
+        { ...base, color: "#c5d4cc", weight: 0.6 },
+      ).addTo(grid);
+    }
+    for (let lat = 8; lat <= 36; lat += 4) {
+      L.polyline(
+        [
+          [lat, 68],
+          [lat, 97.5],
+        ],
+        { ...base, color: "#c5d4cc", weight: 0.6 },
+      ).addTo(grid);
+    }
+    L.geoJSON(indiaStates, {
+      ...base,
+      style: { color: "#8ea0a8", weight: 0.8, opacity: 0.85, fill: false },
+    }).addTo(map);
+    L.geoJSON(india, {
+      ...base,
+      style: { color: "#16324a", weight: 2, fill: false },
+    }).addTo(map);
+    map.attributionControl.addAttribution("Boundary © Survey of India");
+    $("map-note").textContent =
+      "Boundary © Survey of India. A numbered group zooms in until each record is a point.";
+    if (state.fit && !filters.state && !filters.district && !filters.q)
+      fitIndiaReference();
+  } catch {
+    $("map-note").textContent =
+      "The India map outline could not load. Source points remain available.";
+  }
+}
 const markers = L.layerGroup().addTo(map);
 let selectionMarker = null;
 const colour = (key) =>
@@ -160,40 +222,68 @@ function syncFacets() {
   options("season", s.facets.seasons, "All seasons", filters.season);
   options("unit", s.facets.units, "All units", filters.unit);
 }
+function clusterCell() {
+  const zoom = map.getZoom();
+  if (zoom < 5) return 1.8;
+  if (zoom < 6) return 0.9;
+  if (zoom < 7) return 0.4;
+  return 0;
+}
+function clusterMarker(lat, lng, count, color, noun) {
+  return L.marker([lat, lng], {
+    icon: L.divIcon({
+      className: "iaa-cluster-wrap",
+      html:
+        '<div class="iaa-cluster" style="background:' +
+        color +
+        '"><b>' +
+        count +
+        "</b><small>" +
+        noun +
+        "</small></div>",
+      iconSize: [72, 44],
+      iconAnchor: [36, 22],
+    }),
+    title: count + " " + noun,
+  });
+}
 function drawMap() {
   markers.clearLayers();
+  const cell = clusterCell();
   const groups = new Map();
   for (const feature of state.points) {
     const props = feature.properties;
     if (state.hiddenLayers.has(props.dataset_key)) continue;
-    const [lng, lat] = feature.geometry.coordinates;
-    const key =
-      props.dataset_key +
-      "|" +
-      Number(lat).toFixed(4) +
-      "|" +
-      Number(lng).toFixed(4);
+    const lat = Number(feature.geometry.coordinates[1]);
+    const lng = Number(feature.geometry.coordinates[0]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    const key = cell
+      ? props.dataset_key +
+        "|" +
+        Math.round(lat / cell) +
+        ":" +
+        Math.round(lng / cell)
+      : props.dataset_key + "|" + lat.toFixed(4) + "|" + lng.toFixed(4);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(feature);
   }
   for (const group of groups.values()) {
-    const feature = group[0];
-    const props = feature.properties;
-    const [lng, lat] = feature.geometry.coordinates;
+    const lat =
+      group.reduce((sum, feature) => sum + Number(feature.geometry.coordinates[1]), 0) /
+      group.length;
+    const lng =
+      group.reduce((sum, feature) => sum + Number(feature.geometry.coordinates[0]), 0) /
+      group.length;
+    const props = group[0].properties;
     const theme = state.summary.datasets.find(
       (d) => d.key === props.dataset_key,
     )?.theme;
     const count = group.length;
+    const color = colour(props.dataset_key);
+    const noun = theme === "Projects" ? "sites" : "records";
     const marker =
       count > 1
-        ? L.marker([lat, lng], {
-            icon: L.divIcon({
-              className: "atlas-stack",
-              html: "<span>" + count + "</span>",
-              iconSize: [28, 28],
-              iconAnchor: [14, 14],
-            }),
-          })
+        ? clusterMarker(lat, lng, count, color, noun)
         : theme === "Projects"
           ? L.marker([lat, lng], {
               icon: L.divIcon({
@@ -205,24 +295,21 @@ function drawMap() {
             })
           : L.circleMarker([lat, lng], {
               radius: 6,
-              color: "white",
+              color: "#fff",
               weight: 1,
-              fillColor: colour(props.dataset_key),
-              fillOpacity: 0.9,
+              fillColor: color,
+              fillOpacity: 0.95,
             });
     marker.addTo(markers);
-    if (marker.getElement())
-      marker
-        .getElement()
-        .classList.add(theme === "Projects" ? "site-point" : "facility-point");
-    marker.bindTooltip(
-      count === 1
-        ? e(props.name)
-        : count + " records share this location",
-    );
+    if (count === 1)
+      marker.bindTooltip(e(props.name), { direction: "top", opacity: 0.95 });
     marker.on("click", (event) => {
       L.DomEvent.stop(event);
       if (count === 1) openRecord(props.id);
+      else if (cell)
+        map.flyTo([lat, lng], Math.min((map.getZoom() || 4) + 2, 7), {
+          duration: 0.45,
+        });
       else openPointStack(group);
     });
   }
@@ -1561,9 +1648,19 @@ function locationSections(counts, datasets) {
   );
 }
 
-// Only map controls/styles are added; application records still use the existing API.
-const indiaMapStyle=document.createElement('style');indiaMapStyle.textContent='.india-reference-label{background:#ffffffc9;color:#3e5d42;border:0;border-radius:2px;box-shadow:none;font:10px Arial,sans-serif;padding:2px 5px;white-space:nowrap;pointer-events:none}.india-reference-label:before{display:none}#map-toolbar{min-width:0;max-width:calc(100% - 36px);flex-wrap:wrap;gap:9px}#map-toolbar button{white-space:nowrap}';document.head.append(indiaMapStyle);
-function mapControl(id,text){let button=$(id);if(!button){button=document.createElement('button');button.id=id;button.type='button';button.textContent=text;$('map-toolbar').append(button);}return button;}
-mapControl('map-india','India view').onclick=fitIndiaReference;
-mapControl('map-basemap','Satellite').onclick=()=>{indiaSatelliteVisible=!indiaSatelliteVisible;if(indiaSatelliteVisible){tiles.addTo(map);indiaReferenceLayer?.setStyle({fillOpacity:.08});$('map-basemap').textContent='Boundary map';}else{map.removeLayer(tiles);indiaReferenceLayer?.setStyle({fillOpacity:1});$('map-basemap').textContent='Satellite';}};
-fetchIndiaReference();
+function mapControl(id, text) {
+  let button = $(id);
+  if (!button) {
+    button = document.createElement("button");
+    button.id = id;
+    button.type = "button";
+    button.textContent = text;
+    $("map-toolbar").append(button);
+  }
+  return button;
+}
+mapControl("map-india", "India view").onclick = fitIndiaReference;
+loadPortalBasemap();
+map.on("zoomend", () => {
+  if (state.points.length) drawMap();
+});
