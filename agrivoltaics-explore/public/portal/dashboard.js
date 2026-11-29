@@ -1367,9 +1367,11 @@ function selectView(view) {
   if(["home","district"].includes(view)){filters.dataset="";filters.crop="";filters.season="";filters.unit="";filters.year="";filters.q="";$("query").value="";}
   state.view = view;
   state.offset = 0;
-  document
-    .querySelectorAll("#tabs button")
-    .forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+  document.querySelectorAll("#tabs button").forEach((b) => {
+    const on = b.dataset.view === view;
+    b.classList.toggle("active", on);
+    if (on) revealTab(b);
+  });
   if (view === "projects") {
     filters.dataset =
       state.summary?.datasets.find((d) => d.theme === "Projects")?.key || "";
@@ -1803,6 +1805,9 @@ document.addEventListener("submit", async (event) => {
       {},
       { method: "POST", body: JSON.stringify(data) },
     );
+    document.querySelectorAll(".journey span").forEach((span, index) => {
+      span.classList.toggle("current", index === 1);
+    });
     $("shading-result").innerHTML =
       '<article class="card"><h2>What your layout means</h2><div id="array-illustration"></div><dl><dt>Cross-section shadow length</dt><dd>' +
       e(
@@ -1837,9 +1842,20 @@ if (
   )
 )
   state.view = initial;
-document
-  .querySelectorAll("#tabs button")
-  .forEach((b) => b.classList.toggle("active", b.dataset.view === state.view));
+function revealTab(button) {
+  const nav = $("tabs");
+  if (!button || !nav) return;
+  const left = button.offsetLeft;
+  const right = left + button.offsetWidth;
+  if (left < nav.scrollLeft) nav.scrollLeft = Math.max(0, left - 16);
+  else if (right > nav.scrollLeft + nav.clientWidth)
+    nav.scrollLeft = right - nav.clientWidth + 16;
+}
+document.querySelectorAll("#tabs button").forEach((b) => {
+  const on = b.dataset.view === state.view;
+  b.classList.toggle("active", on);
+  if (on) revealTab(b);
+});
 if ($("explore-shell")) $("explore-shell").hidden = state.view !== "home";
 load();
 
