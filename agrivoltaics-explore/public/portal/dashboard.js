@@ -1332,6 +1332,8 @@ async function render(generation = state.request) {
             max +
             '" name="' +
             key +
+            '" value="' +
+            { height: "2", width: "1", pitch: "6", tilt: "25", sunElevation: "50" }[key] +
             '"></label>',
         )
         .join("") +

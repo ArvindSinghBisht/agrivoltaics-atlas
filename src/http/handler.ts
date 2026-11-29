@@ -17,13 +17,28 @@ export type RouteOptions = {
   planningLimit?: boolean;
 };
 type NextContext = { params?: Promise<Record<string, string>> };
+function browserHost(req: Request) {
+  return (req.headers.get("x-forwarded-host") || req.headers.get("host") || "")
+    .split(",")[0]
+    .trim();
+}
 function originHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get("origin");
   const allowed = (process.env.CORS_ALLOWED_ORIGINS ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  if (!origin || origin === new URL(req.url).origin) return {};
+  if (!origin) return {};
+  let sent: URL;
+  try {
+    sent = new URL(origin);
+  } catch {
+    sent = new URL("http://invalid.local");
+  }
+  const sameSite =
+    sent.origin === new URL(req.url).origin ||
+    (browserHost(req) !== "" && sent.host === browserHost(req));
+  if (sameSite) return {};
   if (!allowed.includes(origin))
     throw new ApiError(
       403,
