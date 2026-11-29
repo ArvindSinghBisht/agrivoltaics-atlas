@@ -92,13 +92,17 @@ function fitIndiaReference() {
 }
 async function loadPortalBasemap() {
   try {
-    const [india, indiaStates] = await Promise.all([
+    const [india, indiaStates, indiaDistricts] = await Promise.all([
       fetch("/portal/india-outline.json").then((response) => {
         if (!response.ok) throw new Error("outline");
         return response.json();
       }),
       fetch("/portal/india-states.json").then((response) => {
         if (!response.ok) throw new Error("states");
+        return response.json();
+      }),
+      fetch("/portal/india-districts.json").then((response) => {
+        if (!response.ok) throw new Error("districts");
         return response.json();
       }),
     ]);
@@ -144,11 +148,13 @@ async function loadPortalBasemap() {
       ...base,
       style: { color: "#16324a", weight: 2, fill: false },
     }).addTo(map);
+    indexDistricts(indiaDistricts);
     map.attributionControl.addAttribution("Boundary © Survey of India");
     $("map-note").textContent =
       "Boundary © Survey of India. A numbered group zooms in until each record is a point.";
-    if (filters.state) zoomToState(filters.state);
-    else if (state.fit && !filters.district && !filters.q) fitIndiaReference();
+    if (filters.district) zoomToDistrict(filters.state, filters.district);
+    else if (filters.state) zoomToState(filters.state);
+    else if (state.fit && !filters.q) fitIndiaReference();
   } catch {
     $("map-note").textContent =
       "The India map outline could not load. Source points remain available.";
@@ -158,6 +164,8 @@ const markers = L.layerGroup().addTo(map);
 let selectionMarker = null;
 let stateHighlight = null;
 const stateShapes = new Map();
+const districtShapes = new Map();
+const districtByName = new Map();
 function stateKey(name) {
   return String(name || "")
     .normalize("NFD")
@@ -183,9 +191,84 @@ function clearStateHighlight() {
     stateHighlight = null;
   }
 }
-function zoomToState(name) {
-  const shape = shapeFor(name);
-  if (!shape) return false;
+function placeKey(name) {
+  return String(name || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\bdistrict\b/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+const DISTRICT_ALIAS = {
+  ahmedabad: "ahmadabad",
+  ananthapur: "anantapur",
+  anantpur: "anantapur",
+  kadapa: "cuddapah",
+  "kadapa ysr": "cuddapah",
+  bangalore: "bengaluru",
+  "bangalore urban": "bengaluru",
+  bombay: "mumbai",
+  poona: "pune",
+  calcutta: "kolkata",
+  trivandrum: "thiruvananthapuram",
+  gurugram: "gurgaon",
+  prayagraj: "allahabad",
+  "s p s nellore": "nellore",
+};
+function boundsOfGeometry(geometry) {
+  let south = 90,
+    north = -90,
+    west = 180,
+    east = -180;
+  const walk = (coords) => {
+    if (typeof coords[0] === "number") {
+      const lng = coords[0];
+      const lat = coords[1];
+      if (lat < south) south = lat;
+      if (lat > north) north = lat;
+      if (lng < west) west = lng;
+      if (lng > east) east = lng;
+      return;
+    }
+    for (const part of coords) walk(part);
+  };
+  walk(geometry.coordinates);
+  return L.latLngBounds([south, west], [north, east]);
+}
+function indexDistricts(collection) {
+  for (const feature of collection.features || []) {
+    const sk = stateKey(feature.properties?.state || "");
+    const dk = placeKey(feature.properties?.district || "");
+    if (!sk || !dk || !feature.geometry) continue;
+    const entry = { bounds: boundsOfGeometry(feature.geometry), feature, stateKey: sk };
+    districtShapes.set(sk + "|" + dk, entry);
+    if (!districtByName.has(dk)) districtByName.set(dk, []);
+    districtByName.get(dk).push(entry);
+  }
+}
+function districtShape(stateName, districtName) {
+  const dk = DISTRICT_ALIAS[placeKey(districtName)] || placeKey(districtName);
+  const sk = stateKey(stateName);
+  if (sk && districtShapes.get(sk + "|" + dk)) return districtShapes.get(sk + "|" + dk);
+  const named = districtByName.get(dk) || [];
+  if (named.length === 1) return named[0];
+  if (sk) {
+    const inState = named.filter((entry) => entry.stateKey === sk);
+    if (inState.length === 1) return inState[0];
+    const soft = [];
+    for (const [key, entry] of districtShapes) {
+      if (!key.startsWith(sk + "|")) continue;
+      const label = key.slice(sk.length + 1);
+      if (label.includes(dk) || dk.includes(label)) soft.push(entry);
+    }
+    if (soft.length === 1) return soft[0];
+  }
+  return null;
+}
+function showArea(shape, maxZoom) {
   clearStateHighlight();
   stateHighlight = L.geoJSON(shape.feature, {
     pane: "iaaBase",
@@ -200,8 +283,19 @@ function zoomToState(name) {
   map.fitBounds(shape.bounds, {
     paddingTopLeft: [36, 72],
     paddingBottomRight: [36, 40],
-    maxZoom: 8,
+    maxZoom,
   });
+}
+function zoomToState(name) {
+  const shape = shapeFor(name);
+  if (!shape) return false;
+  showArea(shape, 8);
+  return true;
+}
+function zoomToDistrict(stateName, districtName) {
+  const shape = districtShape(stateName, districtName);
+  if (!shape) return false;
+  showArea(shape, 10);
   return true;
 }
 const colour = (key) =>
@@ -391,7 +485,8 @@ function drawMap() {
 }
 function fitMap() {
   if(indiaReferenceBounds&&!filters.state&&!filters.district&&!filters.dataset&&!filters.q){clearStateHighlight();fitIndiaReference();return;}
-  if (filters.state && !filters.district && !filters.q && zoomToState(filters.state)) return;
+  if (filters.district && zoomToDistrict(filters.state, filters.district)) return;
+  if (filters.state && !filters.q && zoomToState(filters.state)) return;
   clearStateHighlight();
   const points = state.points
     .filter((f) => !state.hiddenLayers.has(f.properties.dataset_key))
@@ -696,6 +791,24 @@ async function refreshExplore() {
   const generation = ++state.explore.generation;
   const q = state.explore.q.trim();
   const box = $("explore-dynamic");
+  const stateName = state.explore.listState || filters.state;
+  if (
+    state.explore.showAllState &&
+    (stateName || filters.district) &&
+    q.length < 2
+  ) {
+    box.innerHTML = '<p class="inspire-empty">Loading the source records…</p>';
+    try {
+      await paintAllForState(stateName, generation);
+    } catch (error) {
+      if (generation !== state.explore.generation) return;
+      box.innerHTML =
+        '<p class="inspire-empty">' +
+        e(error.message || "The records did not load.") +
+        "</p>";
+    }
+    return;
+  }
   if (!state.explore.reading && q.length < 2) {
     state.explore.last = null;
     box.innerHTML =
@@ -705,11 +818,6 @@ async function refreshExplore() {
   box.innerHTML = '<p class="inspire-empty">Loading the source records…</p>';
   const shared = { district: filters.district, year: filters.year };
   try {
-    const stateName = state.explore.listState || filters.state;
-    if (state.explore.showAllState && stateName && q.length < 2) {
-      await paintAllForState(stateName, generation);
-      return;
-    }
     if (q.length >= 2) {
       const page = await api("records", { ...shared, state: filters.state, q, limit: 200 });
       if (generation !== state.explore.generation) return;
@@ -736,21 +844,21 @@ async function refreshExplore() {
       "</p>";
   }
 }
+function areaFilters(name) {
+  const query = { year: filters.year };
+  if (name) query.state = name;
+  if (filters.district) query.district = filters.district;
+  return query;
+}
 async function paintAllForState(name, generation) {
-  const summary = await api("summary", {
-    state: name,
-    district: filters.district,
-    year: filters.year,
-  });
+  const summary = await api("summary", areaFilters(name));
   if (generation !== state.explore.generation) return;
   const counts = (summary.counts || []).filter((row) => row.records > 0);
   const pages = await Promise.all(
     counts.map((row) =>
       api("records", {
         dataset: row.dataset_key,
-        state: name,
-        district: filters.district,
-        year: filters.year,
+        ...areaFilters(name),
         limit: 40,
       }),
     ),
@@ -760,8 +868,9 @@ async function paintAllForState(name, generation) {
   state.explore.last = { mode: "search", page: { items, total: items.length } };
   const total = counts.reduce((sum, row) => sum + row.records, 0);
   const mapped = counts.reduce((sum, row) => sum + row.mapped, 0);
+  const place = [filters.district, name].filter(Boolean).join(", ");
   let body =
-    '<p><button type="button" class="quiet" data-explore="state:">All states</button></p>';
+    '<p><button type="button" class="quiet" data-explore="state:">All areas</button></p>';
   counts.forEach((row, index) => {
     const dataset = state.summary.datasets.find((item) => item.key === row.dataset_key);
     const shown = pages[index].items.slice(0, 6);
@@ -783,7 +892,7 @@ async function paintAllForState(name, generation) {
   const hit = items.find((row) => row.id === state.explore.focus);
   $("explore-dynamic").innerHTML =
     '<p class="inspire-stats"><b>' +
-    e(name) +
+    e(place) +
     "</b> · " +
     total.toLocaleString("en-IN") +
     " records · " +
@@ -1364,6 +1473,12 @@ for (const key of [
       filters.district = "";
       state.explore.listState = $(key).value;
       state.explore.showAllState = Boolean($(key).value);
+      state.explore.focus = "";
+      if ($(key).value) state.hiddenLayers.clear();
+    }
+    if (key === "district") {
+      state.explore.listState = filters.state;
+      state.explore.showAllState = Boolean($(key).value || filters.state);
       state.explore.focus = "";
       if ($(key).value) state.hiddenLayers.clear();
     }
