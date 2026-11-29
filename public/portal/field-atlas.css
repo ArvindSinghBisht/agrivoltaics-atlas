@@ -96,16 +96,14 @@ header {
   color: #233f2d;
 }
 .brand .logo {
+  display: block;
+  height: 54px;
+  width: auto;
   background: none;
-  color: #286346;
+  border: 0;
   border-radius: 0;
-  font:
-    600 32px/1 var(--serif),
-    Georgia,
-    serif;
-  letter-spacing: -0.5px;
-  padding: 0 14px 0 0;
-  border-right: 1px solid #d4dfd4;
+  padding: 0;
+  object-fit: contain;
 }
 .brand small {
   font-size: 13px;
@@ -991,8 +989,7 @@ dialog::backdrop {
     gap: 9px;
   }
   .brand .logo {
-    font-size: 24px;
-    padding-right: 8px;
+    height: 40px;
   }
   .admin-link,
   #choose-location {
