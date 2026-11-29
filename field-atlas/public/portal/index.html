@@ -88,8 +88,7 @@
     </div>
     <div id="location-context">
       <span class="context-dot"></span
-      ><span id="context-label"
-        >Search a farm, a state, or a record.</span
+        ><span id="context-label">All of India</span>
       ><button class="quiet" id="change-location">Change location</button
       ><span class="context-links"
         ><button class="quiet" data-goto="explore">View records</button
@@ -101,16 +100,12 @@
     <main id="workspace">
       <section id="map-shell" aria-label="Interactive location map">
         <div id="map-toolbar">
-          <span id="map-drag"
-            >Location map <small>Drag this bar in floating mode</small></span
+          <span class="map-coordinates" id="map-coordinates">Loading places…</span
           ><button id="map-toggle" title="Toggle movable mini-map">
-            Float map →</button
+            Float map</button
           ><button id="map-fit">Fit results</button>
         </div>
         <div id="map"></div>
-        <div class="map-coordinates" id="map-coordinates">
-          SELECT A POINT TO EXPLORE
-        </div>
         <details id="layer-control" open>
           <summary>Layers & symbols</summary>
           <div id="map-legend"></div>

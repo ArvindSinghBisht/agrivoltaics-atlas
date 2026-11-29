@@ -382,11 +382,9 @@ function clusterMarker(lat, lng, count, color, noun) {
         color +
         '"><b>' +
         count +
-        "</b><small>" +
-        noun +
-        "</small></div>",
-      iconSize: [72, 44],
-      iconAnchor: [36, 22],
+        "</b></div>",
+      iconSize: [34, 34],
+      iconAnchor: [17, 17],
     }),
     title: count + " " + noun,
   });
@@ -748,7 +746,7 @@ function paintLayer(key, facet, page) {
           colour(key) +
           '"></i><span><strong>' +
           e(name) +
-          "</strong><small>Zoom to this state</small></span></button>",
+          "</strong></span></button>",
       )
       .join("");
   } else {
@@ -921,15 +919,12 @@ async function load() {
               state.pin.lat.toFixed(4) +
               ", " +
               state.pin.lng.toFixed(4)
-            : "Search a farm, a state, or a record.";
+            : "All of India";
     state.points = features.features;
     state.page = page;
     $("map-coordinates").textContent = state.pin
-      ? state.pin.lat.toFixed(4) + "° / " + state.pin.lng.toFixed(4) + "°"
-      : summary.mapped.toLocaleString() +
-        " MAPPED RECORDS / " +
-        summary.datasets.length +
-        " SOURCE COLLECTIONS";
+      ? state.pin.lat.toFixed(4) + "°, " + state.pin.lng.toFixed(4) + "°"
+      : summary.mapped.toLocaleString("en-IN") + " mapped records";
     syncFacets();
     drawMap();
     setTimeout(() => map.invalidateSize(), 0);
@@ -1403,7 +1398,7 @@ map.on("click", async (event) => {
     const { lat, lng } = event.latlng.wrap();
     state.pin = { lat, lng };
     $("map-coordinates").textContent =
-      lat.toFixed(4) + "° / " + lng.toFixed(4) + "°";
+      lat.toFixed(4) + "°, " + lng.toFixed(4) + "°";
     if (selectionMarker) map.removeLayer(selectionMarker);
     selectionMarker = L.circleMarker([lat, lng], {
       radius: 9,
@@ -1502,7 +1497,7 @@ $("map-fit").onclick = fitMap;
 $("map-toggle").onclick = () => {
   state.floating = !state.floating;
   $("workspace").classList.toggle("floating", state.floating);
-  $("map-toggle").textContent = state.floating ? "Dock map ←" : "Float map →";
+  $("map-toggle").textContent = state.floating ? "Dock map" : "Float map";
   if (!state.floating) {
     $("map-shell").style.left = "";
     $("map-shell").style.top = "";
@@ -1513,10 +1508,10 @@ $("map-toggle").onclick = () => {
   setTimeout(() => map.invalidateSize(), 80);
 };
 new ResizeObserver(() => map.invalidateSize()).observe($("map-shell"));
-$("map-drag").onpointerdown = (event) => {
-  if (!state.floating) return;
+$("map-toolbar").onpointerdown = (event) => {
+  if (!state.floating || event.target.closest("button")) return;
   event.preventDefault();
-  const bar = $("map-drag"),
+  const bar = $("map-toolbar"),
     shell = $("map-shell"),
     box = shell.getBoundingClientRect(),
     dx = event.clientX - box.left,
