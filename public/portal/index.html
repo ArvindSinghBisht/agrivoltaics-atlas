@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>National Agrivoltaics Dashboard — India Agrivoltaics Alliance</title>
+    <title>India Agrivoltaics Alliance · Field atlas</title>
     <meta
       name="description"
-      content="The India Agrivoltaics Alliance dashboard: an interactive map of agrivoltaic sites, markets and farm records across India."
+      content="A field atlas of agrivoltaic sites, markets and farm records across India."
     />
     <link rel="icon" href="/portal/favicon.png" type="image/png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -21,88 +21,26 @@
   </head>
   <body class="field-workbench">
     <header class="site-header" id="siteHeader">
-      <a
-        class="brand"
-        href="https://indiaagripv.org/"
-        aria-label="India Agrivoltaics Alliance — Home"
+      <a class="brand" href="/portal/index.html"
         ><img
           class="logo"
           src="/portal/iaa-logo.png"
           alt="India Agrivoltaics Alliance"
       /></a>
-      <nav class="main-nav" aria-label="Primary">
-        <a href="https://indiaagripv.org/">Home</a>
-        <a href="https://indiaagripv.org/about">About IAA</a>
-        <a href="https://indiaagripv.org/iaa-resources">Resources</a>
-        <a href="/portal/index.html" class="is-active" aria-current="page"
-          >Dashboard</a
-        >
-        <a href="https://indiaagripv.org/events">Events</a>
-        <a href="https://indiaagripv.org/membership">Membership</a>
-        <a href="https://indiaagripv.org/news">News</a>
-        <a href="https://indiaagripv.org/contact">Contact</a>
-      </nav>
       <div class="header-cta">
         <form id="search">
           <input
             id="query"
             aria-label="Search all source records"
-            placeholder="Search records"
+            placeholder="Search a place, project or crop"
             maxlength="200"
           /><button>Search</button>
         </form>
-        <a class="member-link" href="https://indiaagripv.org/membership"
-          >Become a Member</a
-        >
-        <button
-          class="nav-toggle"
-          id="navToggle"
-          type="button"
-          aria-label="Open menu"
-          aria-expanded="false"
-          aria-controls="mobileMenu"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-            <path d="M3 6h18M3 12h18M3 18h18" />
-          </svg>
-        </button>
-      </div>
-    </header>
-    <div class="mobile-menu" id="mobileMenu">
-      <div class="mobile-menu-top">
-        <img
-          src="/portal/iaa-logo.png"
-          alt="India Agrivoltaics Alliance"
-          class="logo"
-        />
-        <button class="mobile-menu-close" id="mobileMenuClose" type="button" aria-label="Close menu">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
-      </div>
-      <nav class="mobile-nav" aria-label="Mobile">
-        <a href="https://indiaagripv.org/">Home</a>
-        <a href="https://indiaagripv.org/about">About IAA</a>
-        <a href="https://indiaagripv.org/iaa-resources">Resources</a>
-        <a href="/portal/index.html" class="is-active">Dashboard</a>
-        <a href="https://indiaagripv.org/events">Events</a>
-        <a href="https://indiaagripv.org/membership">Membership</a>
-        <a href="https://indiaagripv.org/news">News</a>
-        <a href="https://indiaagripv.org/contact">Contact</a>
-      </nav>
-      <a class="member-link" href="https://indiaagripv.org/membership">Become a Member</a>
-    </div>
-    <div class="dash-intro">
-      <div>
-        <p>From knowledge to decision-making</p>
-        <h1>National Agrivoltaics Dashboard</h1>
-      </div>
-      <div class="intro-actions">
         <button id="choose-location" class="quiet" type="button">Choose location</button>
         <button id="help-toggle" class="quiet" type="button">Help</button>
+        <a href="/backend/" class="admin-link">Administration</a>
       </div>
-    </div>
+    </header>
     <nav id="tabs" aria-label="Dashboard tools">
       <button data-view="home" class="active">Map</button>
       <button data-view="explore" hidden>All records</button>
@@ -250,54 +188,6 @@
       <button id="close-dialog" class="close">Close ×</button>
       <div id="record-content"></div>
     </dialog>
-    <footer class="site-footer">
-      <div class="footer-grid">
-        <div>
-          <img
-            class="footer-logo"
-            src="/portal/iaa-logo.png"
-            alt="India Agrivoltaics Alliance"
-          />
-          <p class="footer-org">
-            <strong>India Agrivoltaics Alliance (IAA) Secretariat</strong>
-            National Solar Energy Federation of India (NSEFI)<br />
-            135–137, First Floor, Rectangle-1, D-4,<br />
-            Saket District Centre, New Delhi – 110017, India
-          </p>
-        </div>
-        <div>
-          <h2>Quick links</h2>
-          <ul>
-            <li><a href="https://indiaagripv.org/about">About</a></li>
-            <li><a href="https://indiaagripv.org/iaa-resources">Resources</a></li>
-            <li><a href="/portal/index.html">Dashboard</a></li>
-            <li><a href="https://indiaagripv.org/events">Events</a></li>
-            <li><a href="https://indiaagripv.org/membership">Membership</a></li>
-            <li><a href="https://indiaagripv.org/news">News</a></li>
-            <li><a href="https://indiaagripv.org/contact">Contact</a></li>
-          </ul>
-        </div>
-        <div>
-          <h2>Partners</h2>
-          <ul>
-            <li><a href="https://www.nsefi.in/" target="_blank" rel="noopener">NSEFI</a></li>
-            <li><a href="https://www.teriin.org/" target="_blank" rel="noopener">TERI</a></li>
-            <li><a href="https://cstep.in/" target="_blank" rel="noopener">CSTEP</a></li>
-          </ul>
-        </div>
-        <div>
-          <h2>Contact</h2>
-          <p>Phone: <a href="tel:+911141554149">+91-11-4155 4149</a></p>
-          <p>Email: <a href="mailto:info@indiaagripv.org">info@indiaagripv.org</a></p>
-          <p class="footer-note">Stay connected with India’s agrivoltaics ecosystem.</p>
-          <p><a href="/backend/">Administration</a></p>
-        </div>
-      </div>
-      <p class="footer-copy">
-        © 2026
-        <a href="https://indiaagripv.org/">India Agrivoltaics Alliance</a>
-      </p>
-    </footer>
     <script src="/portal/vendor/leaflet.js"></script>
     <script type="module" src="/portal/dashboard.js"></script>
   </body>
