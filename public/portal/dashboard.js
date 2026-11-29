@@ -752,7 +752,7 @@ function paintLayer(key, facet, page) {
           colour(key) +
           '"></i><span><strong>' +
           e(name) +
-          "</strong><small>Show on the map</small></span></button>",
+          "</strong><small>Zoom to this state</small></span></button>",
       )
       .join("");
   } else {
@@ -1625,10 +1625,18 @@ document.addEventListener("click", async (event) => {
         state.explore.showAllState = Boolean(picked);
         filters.state = picked;
         filters.district = "";
+        if ($("district")) $("district").value = "";
+        if ($("state")) $("state").value = picked;
         if (picked) state.hiddenLayers.clear();
         state.offset = 0;
         state.fit = true;
+        if (picked) zoomToState(picked);
+        else {
+          clearStateHighlight();
+          fitIndiaReference();
+        }
         await load();
+        if (picked) zoomToState(picked);
         return;
       } else if (kind === "open") {
         state.explore.focus = state.explore.focus === picked ? "" : picked;
