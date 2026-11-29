@@ -342,12 +342,10 @@ function districtShape(stateName, districtName) {
   }
   return null;
 }
-let areaRenderer = null;
 function showArea(shape, maxZoom) {
   clearStateHighlight();
-  if (!areaRenderer) areaRenderer = L.svg({ pane: "iaaBase" });
   stateHighlight = L.geoJSON(shape.feature, {
-    renderer: areaRenderer,
+    pane: "iaaBase",
     interactive: false,
     style: {
       color: "#16324a",
@@ -525,8 +523,16 @@ function drawMap() {
               fillOpacity: 0.95,
             });
     marker.addTo(markers);
+    if (marker.setStyle && marker.getRadius) {
+      const radius = marker.getRadius();
+      marker.on("mouseover", () => marker.setStyle({ radius: radius + 3, weight: 2 }));
+      marker.on("mouseout", () => marker.setStyle({ radius, weight: 1 }));
+    } else {
+      marker.on("mouseover", () => marker.getElement()?.classList.add("is-hot"));
+      marker.on("mouseout", () => marker.getElement()?.classList.remove("is-hot"));
+    }
     if (count === 1)
-      marker.bindTooltip(e(props.name), { direction: "top", opacity: 0.95 });
+      marker.bindTooltip(e(props.name), { direction: "top", opacity: 0.95, className: "atlas-tip" });
     marker.on("click", (event) => {
       L.DomEvent.stop(event);
       if (count === 1) openRecord(props.id);
@@ -2021,6 +2027,25 @@ function mapControl(id, text) {
     $("map-toolbar").append(button);
   }
   return button;
+}
+function playEnter(node) {
+  if (!node) return;
+  node.classList.remove("iaa-enter");
+  void node.offsetWidth;
+  node.classList.add("iaa-enter");
+}
+for (const id of ["explore-dynamic", "content"]) {
+  const node = $(id);
+  if (!node) continue;
+  new MutationObserver(() => playEnter(node)).observe(node, { childList: true });
+}
+const placeLabel = $("context-label");
+if (placeLabel) {
+  new MutationObserver(() => playEnter(placeLabel)).observe(placeLabel, {
+    characterData: true,
+    childList: true,
+    subtree: true,
+  });
 }
 mapControl("map-india", "India view").onclick = () => showIndiaView();
 mapControl("map-basemap", "Satellite").onclick = () => setSatellite(!satelliteOn);
