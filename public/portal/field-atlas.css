@@ -1017,11 +1017,16 @@ dialog::backdrop {
   }
   nav {
     height: 42px;
-    gap: 24px;
+    gap: 18px;
     padding: 0 15px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  nav::-webkit-scrollbar {
+    display: none;
   }
   nav button {
-    font-size: 11px;
+    font-size: 14px;
     white-space: nowrap;
     flex-shrink: 0;
   }
