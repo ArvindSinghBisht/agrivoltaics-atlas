@@ -66,7 +66,7 @@ const colours = [
   "#61743b",
   "#697c76",
 ];
-const indiaBounds = L.latLngBounds([6.4, 67.7], [37.35, 97.75]);
+const indiaBounds = L.latLngBounds([6.55, 68.05], [37.2, 97.5]);
 const indiaReferenceBounds = indiaBounds;
 const map = L.map("map", {
   zoomControl: false,
@@ -85,10 +85,12 @@ map.getPane("iaaBase").style.zIndex = "250";
 map.getPane("iaaBase").style.pointerEvents = "none";
 function fitIndiaReference() {
   map.fitBounds(indiaBounds, {
-    paddingTopLeft: [35, 65],
-    paddingBottomRight: [35, 35],
-    maxZoom: 6,
+    paddingTopLeft: [16, 70],
+    paddingBottomRight: [28, 12],
+    maxZoom: 7,
+    animate: false,
   });
+  map.setZoom(Math.min(map.getZoom() + 0.35, 7), { animate: false });
 }
 async function loadPortalBasemap() {
   try {
@@ -504,8 +506,8 @@ function drawMap() {
     )
     .join("");
   if (state.fit) {
-    fitMap();
     state.fit = false;
+    fitMap();
   }
 }
 function fitMap() {
