@@ -313,8 +313,9 @@ function districtShape(stateName, districtName) {
   }
   return null;
 }
-function showArea(shape, maxZoom) {
+function paintHighlight(shape) {
   clearStateHighlight();
+  if (!shape) return;
   stateHighlight = L.geoJSON(shape.feature, {
     pane: "iaaBase",
     interactive: false,
@@ -325,6 +326,9 @@ function showArea(shape, maxZoom) {
       fillOpacity: 0.45,
     },
   }).addTo(map);
+}
+function showArea(shape, maxZoom) {
+  paintHighlight(shape);
   map.stop();
   map.fitBounds(shape.bounds, {
     paddingTopLeft: [36, 72],
@@ -332,6 +336,22 @@ function showArea(shape, maxZoom) {
     maxZoom,
     animate: false,
   });
+}
+function holdArea(shape) {
+  paintHighlight(shape);
+  if (!shape || map.getBounds().contains(shape.bounds)) return;
+  map.stop();
+  map.fitBounds(shape.bounds, {
+    paddingTopLeft: [36, 72],
+    paddingBottomRight: [36, 40],
+    maxZoom: map.getZoom(),
+    animate: false,
+  });
+}
+function revealPoint(lat, lng) {
+  if (lat == null || lng == null) return;
+  const point = L.latLng(lat, lng);
+  if (!map.getBounds().contains(point)) map.panTo(point, { animate: false });
 }
 function zoomToState(name) {
   const shape = shapeFor(name);
@@ -342,7 +362,7 @@ function zoomToState(name) {
 function zoomToDistrict(stateName, districtName) {
   const shape = districtShape(stateName, districtName);
   if (!shape) return false;
-  showArea(shape, 10);
+  holdArea(shape);
   return true;
 }
 const colour = (key) =>
@@ -507,10 +527,6 @@ function drawMap() {
     marker.on("click", (event) => {
       L.DomEvent.stop(event);
       if (count === 1) openRecord(props.id);
-      else if (cell)
-        map.flyTo([lat, lng], Math.min((map.getZoom() || 4) + 2, 7), {
-          duration: 0.45,
-        });
       else openPointStack(group);
     });
   }
@@ -533,13 +549,29 @@ function drawMap() {
     .join("");
   if (state.fit) {
     state.fit = false;
-    fitMap();
+    frameFilters();
   }
+}
+function frameFilters() {
+  const narrowed =
+    filters.dataset || filters.q || filters.crop || filters.season || filters.year || filters.unit;
+  if (
+    indiaReferenceBounds &&
+    !filters.state &&
+    !filters.district &&
+    !narrowed
+  ) {
+    clearStateHighlight();
+    fitIndiaReference();
+    return;
+  }
+  if (filters.district && zoomToDistrict(filters.state, filters.district)) return;
+  if (filters.state && zoomToState(filters.state)) return;
+  if (!filters.state && !filters.district) clearStateHighlight();
 }
 function fitMap() {
   if(indiaReferenceBounds&&!filters.state&&!filters.district&&!filters.dataset&&!filters.q){clearStateHighlight();fitIndiaReference();return;}
-  if (filters.district && zoomToDistrict(filters.state, filters.district)) return;
-  if (filters.state && !filters.q && zoomToState(filters.state)) return;
+  if (filters.state && !filters.district && !filters.q && zoomToState(filters.state)) return;
   clearStateHighlight();
   const points = state.points
     .filter((f) => !state.hiddenLayers.has(f.properties.dataset_key))
@@ -1444,8 +1476,7 @@ async function openRecord(id) {
       '</div><div id="nearby-content"></div>';
     if (!$("record-dialog").open) $("record-dialog").showModal();
     if (row.latitude !== null) {
-      if ($("map-shell").offsetParent)
-        map.flyTo([row.latitude, row.longitude], Math.max(map.getZoom(), 11));
+      if ($("map-shell").offsetParent) revealPoint(row.latitude, row.longitude);
       await nearby(row.latitude, row.longitude, "nearby-content");
     }
   } catch (error) {
@@ -1664,8 +1695,7 @@ document.addEventListener("click", async (event) => {
     if (b.dataset.locate) {
       const r = await api("records/" + encodeURIComponent(b.dataset.locate));
       if (r.latitude !== null) {
-        if ($("map-shell").offsetParent)
-          map.flyTo([r.latitude, r.longitude], 12);
+        if ($("map-shell").offsetParent) revealPoint(r.latitude, r.longitude);
         content.insertAdjacentHTML(
           "afterbegin",
           '<div class="card" id="location-nearby">Loading nearby records…</div>',
@@ -1735,7 +1765,7 @@ document.addEventListener("click", async (event) => {
             fillColor: colour(row.dataset_key),
             fillOpacity: 0.95,
           }).addTo(map);
-          map.flyTo([row.latitude, row.longitude], Math.max(map.getZoom(), 7));
+          revealPoint(row.latitude, row.longitude);
         }
         if (last?.mode === "search") paintSearch(last.page);
         else if (last?.mode === "layer")
