@@ -162,43 +162,68 @@ function syncFacets() {
 }
 function drawMap() {
   markers.clearLayers();
-  for (const f of state.points) {
-    const p = f.properties;
-    if (state.hiddenLayers.has(p.dataset_key)) continue;
-    const c = f.geometry.coordinates;
-    const kind = state.summary.datasets.find(
-      (d) => d.key === p.dataset_key,
-    )?.theme;
-    const marker =
-      kind === "Projects"
-        ? L.marker([c[1], c[0]], {
-            icon: L.divIcon({
-              className: "atlas-site",
-              html: "<span></span>",
-              iconSize: [12, 12],
-              iconAnchor: [6, 6],
-            }),
-          }).addTo(markers)
-        : L.circleMarker([c[1], c[0]], {
-            radius: 6,
-            color: "white",
-            weight: 1,
-            fillColor: colour(p.dataset_key),
-            fillOpacity: 0.9,
-          }).addTo(markers);
+  const groups = new Map();
+  for (const feature of state.points) {
+    const props = feature.properties;
+    if (state.hiddenLayers.has(props.dataset_key)) continue;
+    const [lng, lat] = feature.geometry.coordinates;
+    const key =
+      props.dataset_key +
+      "|" +
+      Number(lat).toFixed(4) +
+      "|" +
+      Number(lng).toFixed(4);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(feature);
+  }
+  for (const group of groups.values()) {
+    const feature = group[0];
+    const props = feature.properties;
+    const [lng, lat] = feature.geometry.coordinates;
     const theme = state.summary.datasets.find(
-      (d) => d.key === p.dataset_key,
+      (d) => d.key === props.dataset_key,
     )?.theme;
-    marker.options.className =
-      theme === "Projects" ? "site-point" : "facility-point";
+    const count = group.length;
+    const marker =
+      count > 1
+        ? L.marker([lat, lng], {
+            icon: L.divIcon({
+              className: "atlas-stack",
+              html: "<span>" + count + "</span>",
+              iconSize: [28, 28],
+              iconAnchor: [14, 14],
+            }),
+          })
+        : theme === "Projects"
+          ? L.marker([lat, lng], {
+              icon: L.divIcon({
+                className: "atlas-site",
+                html: "<span></span>",
+                iconSize: [12, 12],
+                iconAnchor: [6, 6],
+              }),
+            })
+          : L.circleMarker([lat, lng], {
+              radius: 6,
+              color: "white",
+              weight: 1,
+              fillColor: colour(props.dataset_key),
+              fillOpacity: 0.9,
+            });
+    marker.addTo(markers);
     if (marker.getElement())
       marker
         .getElement()
         .classList.add(theme === "Projects" ? "site-point" : "facility-point");
-    marker.bindTooltip(e(p.name));
+    marker.bindTooltip(
+      count === 1
+        ? e(props.name)
+        : count + " records share this location",
+    );
     marker.on("click", (event) => {
-      L.DomEvent.stopPropagation(event);
-      openRecord(p.id);
+      L.DomEvent.stop(event);
+      if (count === 1) openRecord(props.id);
+      else openPointStack(group);
     });
   }
   $("map-legend").innerHTML = (state.summary?.datasets || [])
@@ -964,6 +989,31 @@ function selectView(view) {
   if ($("explore-shell")) $("explore-shell").hidden = view !== "home";
   map.invalidateSize();
   load();
+}
+function openPointStack(group) {
+  const first = group[0].properties;
+  const dataset = state.summary?.datasets.find((d) => d.key === first.dataset_key);
+  $("record-content").innerHTML =
+    '<span class="eyebrow">' +
+    e(dataset?.title || "Source records") +
+    "</span><h1>" +
+    group.length +
+    ' records at this point</h1><p class="sub">These records were supplied with the same approximate location, so the map draws them as one point. Choose a record to read its source fields.</p>' +
+    group
+      .map((feature) => {
+        const props = feature.properties;
+        return (
+          '<button type="button" class="stack-record" data-open="' +
+          e(props.id) +
+          '"><strong>' +
+          e(props.name) +
+          "</strong><small>" +
+          e([props.district, props.state].filter(Boolean).join(", ") || "Area not supplied") +
+          "</small></button>"
+        );
+      })
+      .join("");
+  if (!$("record-dialog").open) $("record-dialog").showModal();
 }
 async function openRecord(id) {
   try {

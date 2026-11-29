@@ -542,6 +542,43 @@ h3 {
   transform: rotate(45deg);
   box-shadow: 0 1px 3px #263f2a50;
 }
+.atlas-stack {
+  background: none;
+  border: 0;
+}
+.atlas-stack span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #8a6233;
+  color: white;
+  border: 2px solid #fff;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 1px 4px #263f2a55;
+}
+.stack-record {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  text-align: left;
+  background: #fff;
+  color: #27362e;
+  border: 1px solid #d7e1d1;
+  border-radius: 8px;
+  margin: 6px 0;
+  padding: 8px 10px;
+}
+.stack-record:hover {
+  background: #f4f7f6;
+}
+.stack-record small {
+  color: #718077;
+  font-weight: 400;
+}
 .facility-point {
   fill: #b38e56;
   stroke: #fff;
