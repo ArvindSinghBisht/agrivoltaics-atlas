@@ -488,16 +488,32 @@ function pinIcon(key, selected) {
     popupAnchor: [0, -height + 8],
   });
 }
+function pinPhoto(props) {
+  const sets = {
+    agrivoltaics: ["/portal/photos/agrivoltaics-1.jpg", "/portal/photos/agrivoltaics-2.jpg"],
+    fpos: ["/portal/photos/fpos-1.jpg", "/portal/photos/fpos-2.jpg"],
+    mandis: ["/portal/photos/fpos-2.jpg", "/portal/photos/fpos-1.jpg"],
+    "food-grains": ["/portal/photos/fpos-2.jpg", "/portal/photos/agrivoltaics-1.jpg"],
+    "cold-chain": ["/portal/photos/fpos-2.jpg", "/portal/photos/fpos-1.jpg"],
+    "egg-production": ["/portal/photos/fpos-1.jpg", "/portal/photos/fpos-2.jpg"],
+  };
+  const list = sets[props.dataset_key] || sets.agrivoltaics;
+  const id = String(props.id || props.name || "");
+  let index = 0;
+  for (let i = 0; i < id.length; i++) index = (index + id.charCodeAt(i)) % list.length;
+  return list[index];
+}
 function pinCard(props) {
   const dataset = state.summary?.datasets.find((item) => item.key === props.dataset_key);
   const place =
     [props.district, props.state].filter(Boolean).join(", ") || "Location supplied";
+  const alt = props.dataset_key === "agrivoltaics" ? "Agrivoltaic field" : "Agricultural place";
   return (
-    '<article class="pin-card"><div class="pin-card-mark" style="background:' +
-    pinColor(props.dataset_key) +
-    '">' +
-    pinGlyph(props.dataset_key) +
-    '</div><div class="pin-card-copy"><strong>' +
+    '<article class="pin-card"><img class="pin-card-photo" src="' +
+    pinPhoto(props) +
+    '" alt="' +
+    e(alt) +
+    '" /><div class="pin-card-copy"><strong>' +
     e(props.name) +
     "</strong><p>" +
     e(place) +
@@ -513,8 +529,8 @@ const pinPopup = {
   closeButton: true,
   autoPan: true,
   autoPanPadding: [28, 28],
-  minWidth: 230,
-  maxWidth: 280,
+  minWidth: 260,
+  maxWidth: 320,
 };
 function clusterMarker(lat, lng, count, color, noun) {
   return L.marker([lat, lng], {

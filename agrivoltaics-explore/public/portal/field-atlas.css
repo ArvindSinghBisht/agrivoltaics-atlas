@@ -1682,7 +1682,7 @@ dialog[open] {
 }
 .atlas-popup .leaflet-popup-content {
   margin: 0;
-  width: 268px !important;
+  width: 310px !important;
   line-height: 1.35;
 }
 .atlas-popup .leaflet-popup-tip {
@@ -1702,18 +1702,14 @@ dialog[open] {
   align-items: center;
   padding: 12px 28px 12px 12px;
 }
-.pin-card-mark {
-  width: 78px;
-  height: 68px;
+.pin-card-photo {
+  width: 108px;
+  height: 78px;
   flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 8px;
-  color: #fff;
-}
-.pin-card-mark svg {
-  width: 30px;
-  height: 30px;
+  display: block;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #efe6d2;
 }
 .pin-card-copy {
   min-width: 0;
