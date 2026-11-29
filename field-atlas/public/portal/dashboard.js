@@ -66,7 +66,7 @@ const colours = [
   "#61743b",
   "#697c76",
 ];
-const indiaBounds = L.latLngBounds([6.55, 68.05], [37.2, 97.5]);
+const indiaBounds = L.latLngBounds([6.7, 68.1], [37.15, 97.5]);
 const indiaReferenceBounds = indiaBounds;
 const map = L.map("map", {
   zoomControl: false,
@@ -85,9 +85,9 @@ map.getPane("iaaBase").style.zIndex = "250";
 map.getPane("iaaBase").style.pointerEvents = "none";
 function fitIndiaReference() {
   map.fitBounds(indiaBounds, {
-    paddingTopLeft: [28, 28],
-    paddingBottomRight: [40, 36],
-    maxZoom: 6.5,
+    paddingTopLeft: [16, 14],
+    paddingBottomRight: [20, 18],
+    maxZoom: 7,
     animate: false,
   });
 }
