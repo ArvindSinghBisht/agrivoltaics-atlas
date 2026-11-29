@@ -149,15 +149,11 @@ async function loadPortalBasemap() {
       style: { color: "#16324a", weight: 2, fill: false },
     }).addTo(map);
     indexDistricts(indiaDistricts);
-    map.attributionControl.addAttribution("Boundary © Survey of India");
-    $("map-note").textContent =
-      "Boundary © Survey of India. A numbered group zooms in until each record is a point.";
     if (filters.district) zoomToDistrict(filters.state, filters.district);
     else if (filters.state) zoomToState(filters.state);
     else if (state.fit && !filters.q) fitIndiaReference();
   } catch {
-    $("map-note").textContent =
-      "The India map outline could not load. Source points remain available.";
+    /* The India outline stays absent if the boundary files do not load. */
   }
 }
 const markers = L.layerGroup().addTo(map);
