@@ -451,7 +451,7 @@ h3 {
   z-index: 0;
   background: #e7efe9;
 }
-#map .leaflet-tile-pane {
+#map:not(.satellite) .leaflet-tile-pane {
   filter: saturate(0.38) contrast(0.96);
 }
 #map-toolbar {

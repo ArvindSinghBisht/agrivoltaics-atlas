@@ -107,7 +107,7 @@ async function loadPortalBasemap() {
       }),
     ]);
     const base = { pane: "iaaBase", interactive: false };
-    L.geoJSON(india, {
+    landFill = L.geoJSON(india, {
       ...base,
       style: {
         color: "#8aa394",
@@ -117,6 +117,7 @@ async function loadPortalBasemap() {
       },
     }).addTo(map);
     const grid = L.layerGroup().addTo(map);
+    referenceGrid = grid;
     for (let lon = 68; lon <= 98; lon += 5) {
       L.polyline(
         [
@@ -157,6 +158,33 @@ async function loadPortalBasemap() {
   }
 }
 const markers = L.layerGroup().addTo(map);
+let landFill = null;
+let referenceGrid = null;
+let satelliteOn = false;
+const satelliteTiles = L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  {
+    maxZoom: 19,
+    attribution: "Imagery © Esri and its data providers",
+  },
+);
+function setSatellite(on) {
+  satelliteOn = on;
+  const frame = map.getContainer();
+  frame.classList.toggle("satellite", on);
+  if (on) {
+    satelliteTiles.addTo(map);
+    satelliteTiles.bringToBack();
+    landFill?.setStyle({ fillOpacity: 0 });
+    if (referenceGrid && map.hasLayer(referenceGrid)) map.removeLayer(referenceGrid);
+  } else {
+    if (map.hasLayer(satelliteTiles)) map.removeLayer(satelliteTiles);
+    landFill?.setStyle({ fillOpacity: 0.92 });
+    if (referenceGrid && !map.hasLayer(referenceGrid)) referenceGrid.addTo(map);
+  }
+  const button = $("map-basemap");
+  if (button) button.textContent = on ? "Boundary map" : "Satellite";
+}
 let selectionMarker = null;
 let stateHighlight = null;
 const stateShapes = new Map();
@@ -1908,6 +1936,7 @@ function mapControl(id, text) {
   return button;
 }
 mapControl("map-india", "India view").onclick = fitIndiaReference;
+mapControl("map-basemap", "Satellite").onclick = () => setSatellite(!satelliteOn);
 loadPortalBasemap();
 map.on("zoomend", () => {
   if (state.points.length) drawMap();
