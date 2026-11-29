@@ -85,12 +85,41 @@ map.getPane("iaaBase").style.zIndex = "250";
 map.getPane("iaaBase").style.pointerEvents = "none";
 function fitIndiaReference() {
   map.fitBounds(indiaBounds, {
-    paddingTopLeft: [16, 70],
-    paddingBottomRight: [28, 12],
+    paddingTopLeft: [16, 16],
+    paddingBottomRight: [28, 16],
     maxZoom: 7,
     animate: false,
   });
   map.setZoom(Math.min(map.getZoom() + 0.35, 7), { animate: false });
+}
+function syncIndiaButton() {
+  const button = $("map-india");
+  if (!button) return;
+  const home = !filters.state && !filters.district && !filters.q && !state.pin;
+  button.setAttribute("aria-pressed", home ? "true" : "false");
+}
+async function showIndiaView() {
+  clearStateHighlight();
+  if (selectionMarker) {
+    map.removeLayer(selectionMarker);
+    selectionMarker = null;
+  }
+  state.pin = null;
+  filters.state = "";
+  filters.district = "";
+  filters.q = "";
+  state.explore.listState = "";
+  state.explore.showAllState = false;
+  state.explore.focus = "";
+  state.offset = 0;
+  state.fit = false;
+  if ($("state")) $("state").value = "";
+  if ($("district")) $("district").value = "";
+  if ($("query")) $("query").value = "";
+  if ($("explore-q")) $("explore-q").value = "";
+  await load();
+  fitIndiaReference();
+  syncIndiaButton();
 }
 async function loadPortalBasemap() {
   try {
@@ -941,6 +970,7 @@ async function load() {
     ]);
     if (generation !== state.request) return;
     state.summary = summary;
+    syncIndiaButton();
     $("context-label").textContent =
       filters.district || filters.state
         ? "Exploring " +
@@ -1940,7 +1970,7 @@ function mapControl(id, text) {
   }
   return button;
 }
-mapControl("map-india", "India view").onclick = fitIndiaReference;
+mapControl("map-india", "India view").onclick = () => showIndiaView();
 mapControl("map-basemap", "Satellite").onclick = () => setSatellite(!satelliteOn);
 loadPortalBasemap();
 map.on("zoomend", () => {
