@@ -85,12 +85,11 @@ map.getPane("iaaBase").style.zIndex = "250";
 map.getPane("iaaBase").style.pointerEvents = "none";
 function fitIndiaReference() {
   map.fitBounds(indiaBounds, {
-    paddingTopLeft: [16, 16],
-    paddingBottomRight: [28, 16],
-    maxZoom: 7,
+    paddingTopLeft: [28, 28],
+    paddingBottomRight: [40, 36],
+    maxZoom: 6.5,
     animate: false,
   });
-  map.setZoom(Math.min(map.getZoom() + 0.35, 7), { animate: false });
 }
 function syncIndiaButton() {
   const button = $("map-india");
