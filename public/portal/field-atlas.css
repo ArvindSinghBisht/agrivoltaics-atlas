@@ -1623,6 +1623,135 @@ dialog[open] {
     transform: none;
   }
 }
+.atlas-pin-wrap {
+  background: none;
+  border: 0;
+}
+.atlas-pin {
+  width: 28px;
+  height: 28px;
+  margin: 2px auto 0;
+  display: grid;
+  place-items: center;
+  background: var(--pin, #0e9488);
+  color: #fff;
+  border: 2px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  box-shadow: 0 8px 16px rgba(28, 23, 16, 0.28);
+}
+.atlas-pin svg {
+  width: 14px;
+  height: 14px;
+  transform: rotate(45deg);
+}
+.atlas-pin-wrap.is-hot .atlas-pin,
+.atlas-pin-wrap.is-selected .atlas-pin {
+  width: 34px;
+  height: 34px;
+  margin-top: -4px;
+}
+.basemap-switch {
+  display: inline-flex;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid rgba(28, 23, 16, 0.12);
+  border-radius: 8px;
+  box-shadow: 0 8px 18px rgba(28, 23, 16, 0.12);
+}
+.basemap-switch button {
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  color: #1c1710;
+  padding: 8px 14px;
+  font-family: var(--label);
+  font-size: 13px;
+  font-weight: 700;
+}
+.basemap-switch button[aria-pressed="true"],
+.basemap-switch button[aria-pressed="true"]:hover {
+  background: #04211f;
+  color: #f7f2e7;
+}
+.atlas-popup .leaflet-popup-content-wrapper {
+  padding: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 16px 40px rgba(28, 23, 16, 0.22);
+}
+.atlas-popup .leaflet-popup-content {
+  margin: 0;
+  width: 268px !important;
+  line-height: 1.35;
+}
+.atlas-popup .leaflet-popup-tip {
+  box-shadow: none;
+}
+.atlas-popup .leaflet-popup-close-button {
+  top: 6px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  font: 700 18px/22px var(--sans);
+  color: #1c1710;
+}
+.pin-card {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 28px 12px 12px;
+}
+.pin-card-mark {
+  width: 78px;
+  height: 68px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: #fff;
+}
+.pin-card-mark svg {
+  width: 30px;
+  height: 30px;
+}
+.pin-card-copy {
+  min-width: 0;
+}
+.pin-card-copy strong {
+  display: block;
+  font-size: 14px;
+  line-height: 1.3;
+  color: #1c1710;
+}
+.pin-card-copy p {
+  margin: 3px 0 6px;
+  font-size: 12px;
+  color: rgba(28, 23, 16, 0.64);
+}
+.pin-card-copy b {
+  display: block;
+  font-family: var(--label);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #0e3b38;
+}
+.pin-card-copy button {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #0c7d73;
+  font-family: var(--label);
+  font-size: 12px;
+  font-weight: 700;
+}
+.pin-card-copy button:hover {
+  background: transparent;
+  color: #04211f;
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

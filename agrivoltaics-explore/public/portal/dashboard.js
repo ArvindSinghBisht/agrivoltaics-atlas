@@ -200,11 +200,10 @@ function setSatellite(on) {
     landFill?.setStyle({ fillOpacity: 0.92 });
     if (referenceGrid && !map.hasLayer(referenceGrid)) referenceGrid.addTo(map);
   }
-  const button = $("map-basemap");
-  if (button) {
-    button.textContent = on ? "Boundary map" : "Satellite";
-    button.setAttribute("aria-pressed", on ? "true" : "false");
-  }
+  const satellite = $("map-basemap");
+  const streets = $("map-streets");
+  if (satellite) satellite.setAttribute("aria-pressed", on ? "true" : "false");
+  if (streets) streets.setAttribute("aria-pressed", on ? "false" : "true");
 }
 let selectionMarker = null;
 let stateHighlight = null;
@@ -444,6 +443,79 @@ function clusterCell() {
   if (zoom < 7) return 0.4;
   return 0;
 }
+function pinColor(key) {
+  return (
+    {
+      agrivoltaics: "#0E9488",
+      fpos: "#C47B2B",
+      mandis: "#1F6A8A",
+      "cold-chain": "#3E6D8C",
+      "food-grains": "#6B8F3A",
+      "egg-production": "#A6843D",
+      "irrigation-typology": "#6E6256",
+    }[key] || colour(key)
+  );
+}
+function pinGlyph(key) {
+  const paths = {
+    agrivoltaics: '<path d="M4 15.5h16M6.5 15.5V9h11v6.5M9 9 12 5.5 15 9"/>',
+    fpos: '<circle cx="9" cy="8" r="2"/><circle cx="15.2" cy="8.6" r="1.6"/><path d="M4.6 16.4c.6-2.2 2.3-3.3 4.4-3.3s3.8 1.1 4.4 3.3M12.8 16.2c.4-1.6 1.7-2.5 3.4-2.5 1.5 0 2.6.7 3.1 2.2"/>',
+    mandis: '<path d="M5 9.5h14l-1.2 8H6.2L5 9.5zM8 9.5V7.2a4 4 0 0 1 8 0v2.3"/>',
+    "cold-chain": '<rect x="7" y="4" width="10" height="16" rx="1.5"/><path d="M7 10h10M10 7h.1M10 13.5h.1M10 16.5h.1"/>',
+    "food-grains": '<path d="M12 4c2.2 3 4.2 5.2 4.2 8.1a4.2 4.2 0 1 1-8.4 0C7.8 9.2 9.8 7 12 4z"/>',
+    "egg-production": '<ellipse cx="12" cy="13" rx="5" ry="6.2"/>',
+    "irrigation-typology": '<path d="M4 17h16M7 17V8h10v9M9.5 8V5h5v3"/>',
+  };
+  return (
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' +
+    (paths[key] || '<circle cx="12" cy="12" r="3.2"/>') +
+    "</svg>"
+  );
+}
+function pinIcon(key, selected) {
+  const width = selected ? 40 : 32;
+  const height = selected ? 48 : 40;
+  return L.divIcon({
+    className: "atlas-pin-wrap" + (selected ? " is-selected" : ""),
+    html:
+      '<div class="atlas-pin" style="--pin:' +
+      pinColor(key) +
+      '">' +
+      pinGlyph(key) +
+      "</div>",
+    iconSize: [width, height],
+    iconAnchor: [width / 2, height - 2],
+    popupAnchor: [0, -height + 8],
+  });
+}
+function pinCard(props) {
+  const dataset = state.summary?.datasets.find((item) => item.key === props.dataset_key);
+  const place =
+    [props.district, props.state].filter(Boolean).join(", ") || "Location supplied";
+  return (
+    '<article class="pin-card"><div class="pin-card-mark" style="background:' +
+    pinColor(props.dataset_key) +
+    '">' +
+    pinGlyph(props.dataset_key) +
+    '</div><div class="pin-card-copy"><strong>' +
+    e(props.name) +
+    "</strong><p>" +
+    e(place) +
+    "</p><b>" +
+    e(dataset?.title || "Source record") +
+    '</b><button type="button" data-open="' +
+    e(props.id) +
+    '">View record</button></div></article>'
+  );
+}
+const pinPopup = {
+  className: "atlas-popup",
+  closeButton: true,
+  autoPan: true,
+  autoPanPadding: [28, 28],
+  minWidth: 230,
+  maxWidth: 280,
+};
 function clusterMarker(lat, lng, count, color, noun) {
   return L.marker([lat, lng], {
     icon: L.divIcon({
@@ -497,37 +569,23 @@ function drawMap() {
     const marker =
       count > 1
         ? clusterMarker(lat, lng, count, color, noun)
-        : theme === "Projects"
-          ? L.marker([lat, lng], {
-              icon: L.divIcon({
-                className: "atlas-site",
-                html: "<span></span>",
-                iconSize: [12, 12],
-                iconAnchor: [6, 6],
-              }),
-            })
-          : L.circleMarker([lat, lng], {
-              radius: 6,
-              color: "#fff",
-              weight: 1,
-              fillColor: color,
-              fillOpacity: 0.95,
-            });
+        : L.marker([lat, lng], {
+            icon: pinIcon(props.dataset_key, false),
+            title: props.name,
+            zIndexOffset: theme === "Projects" ? 240 : 80,
+          });
     marker.addTo(markers);
-    if (marker.setStyle && marker.getRadius) {
-      const radius = marker.getRadius();
-      marker.on("mouseover", () => marker.setStyle({ radius: radius + 3, weight: 2 }));
-      marker.on("mouseout", () => marker.setStyle({ radius, weight: 1 }));
-    } else {
-      marker.on("mouseover", () => marker.getElement()?.classList.add("is-hot"));
-      marker.on("mouseout", () => marker.getElement()?.classList.remove("is-hot"));
+    marker.on("mouseover", () => marker.getElement()?.classList.add("is-hot"));
+    marker.on("mouseout", () => marker.getElement()?.classList.remove("is-hot"));
+    if (count === 1) {
+      marker.bindPopup(pinCard(props), pinPopup);
+      marker.on("popupopen", () => marker.getElement()?.classList.add("is-selected"));
+      marker.on("popupclose", () => marker.getElement()?.classList.remove("is-selected"));
     }
-    if (count === 1)
-      marker.bindTooltip(e(props.name), { direction: "top", opacity: 0.95, className: "atlas-tip" });
     marker.on("click", (event) => {
+      if (count === 1) return;
       L.DomEvent.stop(event);
-      if (count === 1) openRecord(props.id);
-      else openPointStack(group);
+      openPointStack(group);
     });
   }
   $("map-legend").innerHTML = (state.summary?.datasets || [])
@@ -538,10 +596,8 @@ function drawMap() {
         e(d.key) +
         '" ' +
         (!state.hiddenLayers.has(d.key) ? "checked" : "") +
-        '><span class="legend-dot ' +
-        (d.theme === "Projects" ? "site-symbol" : "") +
-        '" style="background:' +
-        colour(d.key) +
+        '><span class="legend-dot" style="background:' +
+        pinColor(d.key) +
         '"></span>' +
         e(d.title) +
         "</label>",
@@ -1756,15 +1812,16 @@ document.addEventListener("click", async (event) => {
         state.explore.focus = state.explore.focus === picked ? "" : picked;
         const last = state.explore.last;
         const row = last?.page?.items?.find((item) => item.id === state.explore.focus);
+        if (selectionMarker) {
+          map.removeLayer(selectionMarker);
+          selectionMarker = null;
+        }
         if (row?.latitude != null && row?.longitude != null) {
-          if (selectionMarker) map.removeLayer(selectionMarker);
-          selectionMarker = L.circleMarker([row.latitude, row.longitude], {
-            radius: 9,
-            color: "#16324a",
-            weight: 2,
-            fillColor: colour(row.dataset_key),
-            fillOpacity: 0.95,
+          selectionMarker = L.marker([row.latitude, row.longitude], {
+            icon: pinIcon(row.dataset_key, true),
+            zIndexOffset: 900,
           }).addTo(map);
+          selectionMarker.bindPopup(pinCard(row), pinPopup).openPopup();
           revealPoint(row.latitude, row.longitude);
         }
         if (last?.mode === "search") paintSearch(last.page);
@@ -2077,7 +2134,8 @@ if (placeLabel) {
     subtree: true,
   });
 }
-mapControl("map-basemap", "Satellite").onclick = () => setSatellite(!satelliteOn);
+mapControl("map-basemap", "Satellite").onclick = () => setSatellite(true);
+if ($("map-streets")) $("map-streets").onclick = () => setSatellite(false);
 loadPortalBasemap();
 map.on("zoomend", () => {
   if (state.points.length) drawMap();

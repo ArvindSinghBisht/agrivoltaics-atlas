@@ -111,7 +111,10 @@
       <section id="map-shell" aria-label="Interactive location map">
         <div id="map-toolbar">
           <div class="map-options" role="group" aria-label="Map options">
-            <button type="button" id="map-basemap" aria-pressed="false">Satellite</button>
+            <div class="basemap-switch" role="group" aria-label="Basemap">
+              <button type="button" id="map-streets" aria-pressed="true">Map</button>
+              <button type="button" id="map-basemap" aria-pressed="false">Satellite</button>
+            </div>
             <button type="button" id="map-fit">Fit results</button>
             <button type="button" id="map-toggle" title="Toggle movable mini-map">Float map</button>
           </div>
