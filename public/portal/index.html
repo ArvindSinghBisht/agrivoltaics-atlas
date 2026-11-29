@@ -32,14 +32,15 @@
     </header>
     <nav id="tabs" aria-label="WP1 screens">
       <button data-view="home" class="active">Map</button>
-      ><button data-view="explore" hidden>All records</button
-      ><button data-view="projects">Projects</button
-      ><button data-view="district" hidden>Location profile</button
-      ><button data-view="catalogue" hidden>Data catalogue</button
-      ><button data-view="compare">
-        Compare <span id="compare-count"></span></button
-      ><button data-view="knowledge">Guide</button
-      ><button data-view="shading">Layout & shade</button>
+      <button data-view="explore" hidden>All records</button>
+      <button data-view="projects">Projects</button>
+      <button data-view="district" hidden>Location profile</button>
+      <button data-view="catalogue" hidden>Data catalogue</button>
+      <button data-view="compare">
+        Compare <span id="compare-count"></span>
+      </button>
+      <button data-view="knowledge">Guide</button>
+      <button data-view="shading">Layout & shade</button>
     </nav>
     <div id="filter-drawer" hidden>
       <div class="drawer-heading">
@@ -87,15 +88,13 @@
       </div>
     </div>
     <div id="location-context">
-      <span class="context-dot"></span
-        ><span id="context-label">All of India</span>
-      ><button class="quiet" id="change-location">Change location</button
-      ><span class="context-links"
-        ><button class="quiet" data-goto="explore">View records</button
-        ><button class="quiet" data-goto="catalogue">
-          Data & sources
-        </button></span
-      >
+      <span class="context-dot"></span>
+      <span id="context-label">All of India</span>
+      <button class="quiet" id="change-location">Change location</button>
+      <span class="context-links">
+        <button class="quiet" data-goto="explore">View records</button>
+        <button class="quiet" data-goto="catalogue">Data & sources</button>
+      </span>
     </div>
     <main id="workspace">
       <section id="map-shell" aria-label="Interactive location map">
