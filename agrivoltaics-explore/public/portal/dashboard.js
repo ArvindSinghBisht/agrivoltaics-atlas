@@ -183,7 +183,10 @@ function setSatellite(on) {
     if (referenceGrid && !map.hasLayer(referenceGrid)) referenceGrid.addTo(map);
   }
   const button = $("map-basemap");
-  if (button) button.textContent = on ? "Boundary map" : "Satellite";
+  if (button) {
+    button.textContent = on ? "Boundary map" : "Satellite";
+    button.setAttribute("aria-pressed", on ? "true" : "false");
+  }
 }
 let selectionMarker = null;
 let stateHighlight = null;

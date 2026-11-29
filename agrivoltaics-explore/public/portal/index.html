@@ -99,10 +99,13 @@
     <main id="workspace">
       <section id="map-shell" aria-label="Interactive location map">
         <div id="map-toolbar">
-          <span class="map-coordinates" id="map-coordinates">Loading places…</span
-          ><button id="map-toggle" title="Toggle movable mini-map">
-            Float map</button
-          ><button id="map-fit">Fit results</button>
+          <div class="map-options" role="group" aria-label="Map options">
+            <button type="button" id="map-basemap" aria-pressed="false">Satellite</button>
+            <button type="button" id="map-india">India view</button>
+            <button type="button" id="map-fit">Fit results</button>
+            <button type="button" id="map-toggle" title="Toggle movable mini-map">Float map</button>
+          </div>
+          <span class="map-coordinates" id="map-coordinates">Loading places…</span>
         </div>
         <div id="map"></div>
         <details id="layer-control" open>
