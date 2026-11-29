@@ -1,6 +1,29 @@
 import { z } from "zod";
 import { ApiError } from "@/lib/http";
+import { InfrastructureError } from "@/lib/errors";
 import * as repository from "@/repositories/wp1-data.repository";
+import * as snapshot from "@/services/wp1-snapshot";
+const offline = new Set([
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "ETIMEDOUT",
+  "ECONNRESET",
+  "28P01",
+  "3D000",
+  "57P01",
+  "08006",
+  "08001",
+  "53300",
+]);
+async function withRecords<T>(live: () => Promise<T>, bundled: () => T) {
+  try {
+    return await live();
+  } catch (error) {
+    const code = error instanceof InfrastructureError ? error.code : (error as { code?: string }).code;
+    if (error instanceof InfrastructureError || (code && offline.has(code))) return bundled();
+    throw error;
+  }
+}
 const schema = z.object({
   dataset: z.string().max(80).optional(),
   state: z.string().max(150).optional(),
@@ -15,49 +38,67 @@ const schema = z.object({
 });
 export async function overview(query: Record<string, string>) {
   const f = schema.parse(query);
-  const [datasets, facets, counts] = await Promise.all([
-    repository.datasets(),
-    repository.facets(f),
-    repository.counts(f),
-  ]);
-  return {
-    datasets,
-    facets,
-    counts,
-    total: counts.reduce((a, x) => a + x.records, 0),
-    mapped: counts.reduce((a, x) => a + x.mapped, 0),
-    source: "User-supplied CSV upload",
-    reviewStatus:
-      "Imported source records; not an IAA approval or publication decision.",
-    gaps: [
-      "No feeder, substation, weather, soil temperature, crop-yield response or policy/document source was included in this upload.",
-      "National food-grain estimates are not district statistics.",
-      "Nearby results use straight-line distance only where coordinates are supplied.",
-    ],
-  };
+  return withRecords(
+    async () => {
+      const [datasets, facets, counts] = await Promise.all([
+        repository.datasets(),
+        repository.facets(f),
+        repository.counts(f),
+      ]);
+      return {
+        datasets,
+        facets,
+        counts,
+        total: counts.reduce((a, x) => a + x.records, 0),
+        mapped: counts.reduce((a, x) => a + x.mapped, 0),
+        source: "User-supplied CSV upload",
+        reviewStatus:
+          "Imported source records; not an IAA approval or publication decision.",
+        gaps: [
+          "No feeder, substation, weather, soil temperature, crop-yield response or policy/document source was included in this upload.",
+          "National food-grain estimates are not district statistics.",
+          "Nearby results use straight-line distance only where coordinates are supplied.",
+        ],
+      };
+    },
+    () => snapshot.snapshotOverview(f),
+  );
 }
 export async function records(query: Record<string, string>) {
-  return repository.records(schema.parse(query));
+  const f = schema.parse(query);
+  return withRecords(
+    () => repository.records(f),
+    () => snapshot.snapshotRecords(f),
+  );
 }
 export async function detail(id: string) {
   z.uuid().parse(id);
-  const row = await repository.record(id);
-  if (!row) throw new ApiError(404, "NOT_FOUND", "Record not found");
-  return row;
+  return withRecords(
+    async () => {
+      const row = await repository.record(id);
+      if (!row) throw new ApiError(404, "NOT_FOUND", "Record not found");
+      return row;
+    },
+    () => snapshot.snapshotDetail(id),
+  );
 }
 export async function features(query: Record<string, string>) {
-  const rows = await repository.points(schema.parse(query));
-  return {
-    type: "FeatureCollection",
-    truncated: rows.length > 10000,
-    features: rows
-      .slice(0, 10000)
-      .map(({ latitude, longitude, ...properties }) => ({
-        type: "Feature",
-        geometry: { type: "Point", coordinates: [longitude, latitude] },
-        properties,
-      })),
-  };
+  const f = schema.parse(query);
+  return withRecords(
+    async () => {
+      const rows = await repository.points(f);
+      return {
+        type: "FeatureCollection" as const,
+        truncated: rows.length > 10000,
+        features: rows.slice(0, 10000).map(({ latitude, longitude, ...properties }) => ({
+          type: "Feature" as const,
+          geometry: { type: "Point" as const, coordinates: [longitude, latitude] },
+          properties,
+        })),
+      };
+    },
+    () => snapshot.snapshotFeatures(f),
+  );
 }
 export async function nearby(query: Record<string, string>) {
   const p = z
@@ -68,7 +109,10 @@ export async function nearby(query: Record<string, string>) {
     })
     .parse(query);
   return {
-    items: await repository.nearby(p.lat, p.lng, p.radius),
+    items: await withRecords(
+      () => repository.nearby(p.lat, p.lng, p.radius),
+      () => snapshot.snapshotNearby(p.lat, p.lng, p.radius),
+    ),
     radiusKm: p.radius,
     method: "Great-circle, straight-line distance; no driving-distance claim.",
     unavailable: [
@@ -86,8 +130,12 @@ export async function profile(query: Record<string, string>) {
       year: z.string().max(30).optional(),
     })
     .parse(query);
-  const counts = await repository.counts(p);
-  const data = await repository.records({ ...p, limit: 200, offset: 0 });
+  const bundled = snapshot.snapshotProfile({ ...p, limit: 200, offset: 0 });
+  const counts = await withRecords(() => repository.counts(p), () => bundled.counts);
+  const data = await withRecords(
+    () => repository.records({ ...p, limit: 200, offset: 0 }),
+    () => bundled.records,
+  );
   return {
     location: p,
     counts,
