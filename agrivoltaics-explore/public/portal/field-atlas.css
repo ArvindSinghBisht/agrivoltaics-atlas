@@ -1341,7 +1341,8 @@ dialog::backdrop {
   box-shadow: 0 0 0 1px #d5dbdf;
 }
 .inspire-row.on {
-  background: #e7f1f4;
+  background: #e4f2ea;
+  box-shadow: inset 3px 0 0 #286346;
 }
 .inspire-row span {
   min-width: 0;

@@ -33,6 +33,8 @@ const state = {
     focus: "",
     task: "",
     generation: 0,
+    areaPick: 0,
+    stateChoices: [],
     ready: false,
     last: null,
   },
@@ -340,22 +342,26 @@ function districtShape(stateName, districtName) {
   }
   return null;
 }
+let areaRenderer = null;
 function showArea(shape, maxZoom) {
   clearStateHighlight();
+  if (!areaRenderer) areaRenderer = L.svg({ pane: "iaaBase" });
   stateHighlight = L.geoJSON(shape.feature, {
-    pane: "iaaBase",
+    renderer: areaRenderer,
     interactive: false,
     style: {
       color: "#16324a",
       weight: 2.4,
       fillColor: "#8fb58a",
-      fillOpacity: 0.38,
+      fillOpacity: 0.45,
     },
   }).addTo(map);
+  map.stop();
   map.fitBounds(shape.bounds, {
     paddingTopLeft: [36, 72],
     paddingBottomRight: [36, 40],
     maxZoom,
+    animate: false,
   });
 }
 function zoomToState(name) {
@@ -811,23 +817,29 @@ function paintLayer(key, facet, page) {
       : "<b>" + count.mapped.toLocaleString("en-IN") + "</b> with a location";
   const states = facet.facets?.states || [];
   const picked = state.explore.listState;
+  if (states.length) state.explore.stateChoices = states;
   let body = "";
-  if (!picked && states.length > 1 && count.records > 18) {
+  if (states.length > 1 && count.records > 18) {
     body = states
-      .map(
-        (name) =>
-          '<button type="button" class="inspire-row" data-explore="state:' +
+      .map((name) => {
+        const on = stateKey(name) === stateKey(picked);
+        return (
+          '<button type="button" class="inspire-row' +
+          (on ? " on" : "") +
+          '" data-explore="state:' +
           encodeURIComponent(name) +
           '"><i style="background:' +
           colour(key) +
           '"></i><span><strong>' +
           e(name) +
-          "</strong></span></button>",
-      )
+          "</strong></span></button>"
+        );
+      })
       .join("");
-  } else {
+  }
+  if (picked || !(states.length > 1 && count.records > 18)) {
     if (picked)
-      body =
+      body +=
         '<p><button type="button" class="quiet" data-explore="state:">All states</button></p>';
     body +=
       page.items.map(rowButton).join("") ||
@@ -939,7 +951,24 @@ async function paintAllForState(name, generation) {
   const total = counts.reduce((sum, row) => sum + row.records, 0);
   const mapped = counts.reduce((sum, row) => sum + row.mapped, 0);
   const place = [filters.district, name].filter(Boolean).join(", ");
+  const choices = state.explore.stateChoices || [];
   let body =
+    (choices.length > 1
+      ? choices
+          .map((choice) => {
+            const on = stateKey(choice) === stateKey(name) && !filters.district;
+            return (
+              '<button type="button" class="inspire-row' +
+              (on ? " on" : "") +
+              '" data-explore="state:' +
+              encodeURIComponent(choice) +
+              '"><span><strong>' +
+              e(choice) +
+              "</strong></span></button>"
+            );
+          })
+          .join("")
+      : "") +
     '<p><button type="button" class="quiet" data-explore="state:">All areas</button></p>';
   counts.forEach((row, index) => {
     const dataset = state.summary.datasets.find((item) => item.key === row.dataset_key);
@@ -1544,6 +1573,7 @@ for (const key of [
       filters.unit = "";
     }
     if (key === "state") {
+      state.explore.areaPick += 1;
       filters.district = "";
       state.explore.listState = $(key).value;
       state.explore.showAllState = Boolean($(key).value);
@@ -1551,6 +1581,7 @@ for (const key of [
       if ($(key).value) state.hiddenLayers.clear();
     }
     if (key === "district") {
+      state.explore.areaPick += 1;
       state.explore.listState = filters.state;
       state.explore.showAllState = Boolean($(key).value || filters.state);
       state.explore.focus = "";
@@ -1694,6 +1725,7 @@ document.addEventListener("click", async (event) => {
         state.explore.listState = "";
         state.explore.focus = "";
       } else if (kind === "state") {
+        const pick = ++state.explore.areaPick;
         state.explore.focus = "";
         state.explore.listState = picked;
         state.explore.showAllState = Boolean(picked);
@@ -1704,13 +1736,13 @@ document.addEventListener("click", async (event) => {
         if (picked) state.hiddenLayers.clear();
         state.offset = 0;
         state.fit = true;
+        await load();
+        if (pick !== state.explore.areaPick) return;
         if (picked) zoomToState(picked);
         else {
           clearStateHighlight();
           fitIndiaReference();
         }
-        await load();
-        if (picked) zoomToState(picked);
         return;
       } else if (kind === "open") {
         state.explore.focus = state.explore.focus === picked ? "" : picked;
