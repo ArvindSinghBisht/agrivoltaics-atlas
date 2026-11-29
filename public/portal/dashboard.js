@@ -1514,43 +1514,97 @@ function openPointStack(group) {
       .join("");
   if (!$("record-dialog").open) $("record-dialog").showModal();
 }
+let detailMap = null;
+function clearDetailMap() {
+  if (!detailMap) return;
+  detailMap.remove();
+  detailMap = null;
+}
+function detailRows(entries) {
+  return entries
+    .filter(([, v]) => v !== "" && v !== null && v !== undefined)
+    .map(
+      ([key, item]) =>
+        '<div class="detail-row"><span>' +
+        e(label(key)) +
+        "</span><strong>" +
+        e(value(item)) +
+        "</strong></div>",
+    )
+    .join("");
+}
+function mountDetailMap(lat, lng, key) {
+  const node = $("detail-map");
+  if (!node) return;
+  clearDetailMap();
+  detailMap = L.map(node, { zoomControl: true, scrollWheelZoom: false });
+  L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 18, attribution: "Map data © Esri" },
+  ).addTo(detailMap);
+  L.marker([lat, lng], { icon: pinIcon(key, true) }).addTo(detailMap);
+  detailMap.setView([Number(lat), Number(lng)], 13);
+  requestAnimationFrame(() => detailMap?.invalidateSize());
+}
 async function openRecord(id) {
   try {
     const row = await api("records/" + encodeURIComponent(id));
+    const raw = row.raw || {};
+    const placeKeys = new Set([
+      "latitude",
+      "longitude",
+      "state",
+      "state_name",
+      "source_state",
+      "district",
+      "source_district",
+      "city",
+      "city_town",
+      "area_name",
+      "address",
+      "village",
+      "block",
+      "taluka",
+      "pin_code",
+      "pincode",
+      "postal_code",
+    ]);
+    const basic = Object.entries(raw).filter(([key]) => !placeKeys.has(key));
+    const located = Object.entries(raw).filter(
+      ([key]) =>
+        placeKeys.has(key) &&
+        !["state", "district", "state_name", "source_state", "source_district"].includes(key),
+    );
+    const photoAlt = row.dataset_key === "agrivoltaics" ? "Agrivoltaic field" : "Agricultural place";
     $("record-content").innerHTML =
-      '<span class="eyebrow">Source record</span><h1>' +
+      '<article class="detail-sheet"><p class="detail-kicker">' +
+      e(row.dataset_title || "Source record") +
+      "</p><h1>" +
       e(row.name) +
-      "</h1>" +
-      sourceLine(row) +
-      '<p class="sub">' +
-      e(row.dataset_note) +
-      "</p>" +
-      (row.quality_notes || [])
-        .map((n) => '<p class="warning">' + e(n) + "</p>")
-        .join("") +
-      "<dl>" +
-      Object.entries(row.raw)
-        .map(
-          ([k, v]) =>
-            "<dt>" + e(label(k)) + "</dt><dd>" + e(value(v)) + "</dd>",
-        )
-        .join("") +
-      '</dl><div class="row"><label><input type="checkbox" data-compare="' +
+      '</h1><img class="detail-photo" src="' +
+      pinPhoto(row) +
+      '" alt="' +
+      e(photoAlt) +
+      '" /><section class="detail-section"><h2>Basic information</h2><div class="detail-rows">' +
+      detailRows([["Source file", row.filename], ["Source row", row.source_row], ...basic]) +
+      "</div>" +
+      (row.dataset_note ? '<p class="detail-note">' + e(row.dataset_note) + "</p>" : "") +
+      (row.quality_notes || []).map((note) => '<p class="warning">' + e(note) + "</p>").join("") +
+      '</section><section class="detail-section"><h2>Location</h2><div class="detail-rows">' +
+      detailRows([["State", row.state], ["District", row.district], ...located]) +
+      "</div>" +
+      (row.latitude !== null ? '<div id="detail-map" aria-label="Map of this record"></div>' : '<p class="detail-note">Map location not supplied.</p>') +
+      '</section><div class="detail-actions"><label><input type="checkbox" data-compare="' +
       e(row.id) +
       '" ' +
       (state.selected.has(row.id) ? "checked" : "") +
-      "> Add to comparison</label>" +
-      (row.latitude !== null
-        ? '<button data-locate="' +
-          e(row.id) +
-          '">Locate & nearby infrastructure</button>'
-        : '<span class="badge">Map location not supplied</span>') +
-      '</div><div id="nearby-content"></div>';
+      '> Add to comparison</label></div><div id="nearby-content"></div></article>';
     if (!$("record-dialog").open) $("record-dialog").showModal();
     if (row.latitude !== null) {
+      mountDetailMap(row.latitude, row.longitude, row.dataset_key);
       if ($("map-shell").offsetParent) revealPoint(row.latitude, row.longitude);
       await nearby(row.latitude, row.longitude, "nearby-content");
-    }
+    } else clearDetailMap();
   } catch (error) {
     showError(error);
   }
@@ -1613,6 +1667,7 @@ map.on("click", async (event) => {
   }
 });
 $("close-dialog").onclick = () => $("record-dialog").close();
+$("record-dialog").addEventListener("close", clearDetailMap);
 $("record-dialog").addEventListener("click", (event) => {
   if (event.target === $("record-dialog")) $("record-dialog").close();
 });
