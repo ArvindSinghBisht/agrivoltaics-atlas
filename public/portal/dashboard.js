@@ -84,12 +84,27 @@ map.createPane("iaaBase");
 map.getPane("iaaBase").style.zIndex = "250";
 map.getPane("iaaBase").style.pointerEvents = "none";
 function fitIndiaReference() {
-  map.fitBounds(indiaBounds, {
-    paddingTopLeft: [16, 14],
-    paddingBottomRight: [20, 18],
-    maxZoom: 7,
-    animate: false,
-  });
+  const size = map.getSize();
+  if (!size || size.y < 80) return;
+  const padTop = 2;
+  const padBottom = 2;
+  const north = indiaBounds.getNorth();
+  const south = indiaBounds.getSouth();
+  const center = indiaBounds.getCenter();
+  map.fitBounds(indiaBounds, { padding: [0, 0], animate: false, maxZoom: 8 });
+  const span = () =>
+    map.latLngToContainerPoint([south, center.lng]).y -
+    map.latLngToContainerPoint([north, center.lng]).y;
+  const available = size.y - padTop - padBottom;
+  const current = span();
+  if (current > 0) {
+    const snap = map.options.zoomSnap;
+    map.options.zoomSnap = 0;
+    map.setZoom(map.getZoom() + Math.log2(available / current), { animate: false });
+    map.options.zoomSnap = snap;
+  }
+  const northY = map.latLngToContainerPoint([north, center.lng]).y;
+  map.panBy([0, northY - padTop], { animate: false });
 }
 function syncIndiaButton() {
   const button = $("map-india");
@@ -989,7 +1004,11 @@ async function load() {
       : summary.mapped.toLocaleString("en-IN") + " mapped records";
     syncFacets();
     drawMap();
-    setTimeout(() => map.invalidateSize(), 0);
+    setTimeout(() => {
+      map.invalidateSize();
+      if (!filters.state && !filters.district && !filters.q && !state.pin)
+        fitIndiaReference();
+    }, 0);
     refreshExplore();
     $("status").textContent =
       summary.total.toLocaleString() +
