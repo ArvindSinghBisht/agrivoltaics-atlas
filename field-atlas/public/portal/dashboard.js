@@ -60,7 +60,7 @@ const EXPLORE_TASKS = [
   },
 ];
 const colours = [
-  "#17764f",
+  "#0e9488",
   "#b98f55",
   "#bd7525",
   "#247cad",
@@ -319,9 +319,9 @@ function showArea(shape, maxZoom) {
     pane: "iaaBase",
     interactive: false,
     style: {
-      color: "#16324a",
+      color: "#0e3b38",
       weight: 2.4,
-      fillColor: "#8fb58a",
+      fillColor: "#8fe0d3",
       fillOpacity: 0.45,
     },
   }).addTo(map);
@@ -1929,6 +1929,20 @@ const navSymbols = {
     '<path d="M7 3v18M17 3v18M3 8h8m2 8h8"/><circle cx="7" cy="8" r="2"/><circle cx="17" cy="16" r="2"/>',
   knowledge: '<path d="M3 5h6l3 2 3-2h6v14h-6l-3 2-3-2H3V5zm9 2v14"/>',
 };
+const navToggle = $("navToggle");
+const mobileMenu = $("mobileMenu");
+if (navToggle && mobileMenu) {
+  const setMenu = (open) => {
+    mobileMenu.classList.toggle("is-open", open);
+    navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+  };
+  navToggle.onclick = () => setMenu(!mobileMenu.classList.contains("is-open"));
+  $("mobileMenuClose").onclick = () => setMenu(false);
+  mobileMenu.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => setMenu(false));
+  });
+}
+
 for (const button of document.querySelectorAll("#tabs [data-view]")) {
   const paths = navSymbols[button.dataset.view];
   if (paths)
