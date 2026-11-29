@@ -1041,26 +1041,17 @@ dialog::backdrop {
   background: #2c6a42 !important;
 }
 
-/* Explore replaces the map. Same reading surface as the IAA portal home. */
-#map-shell {
-  display: none !important;
-}
+/* Explore stays in the location sheet. The map fills the remaining view. */
 #explore-shell {
-  position: absolute;
-  left: var(--sheet-width);
-  right: 0;
-  top: 0;
-  bottom: 0;
+  position: static;
   width: auto;
   height: auto;
-  min-height: 0;
-  overflow: auto;
-  background: #f5f7fa;
+  overflow: visible;
+  background: transparent;
   color: #022e3b;
-  z-index: 1;
 }
 .inspire {
-  padding: 22px 22px 36px;
+  padding: 0 0 18px;
 }
 .inspire h2 {
   margin: 0 0 8px;
@@ -1290,13 +1281,9 @@ dialog::backdrop {
 }
 @media (max-width: 700px) {
   #explore-shell {
-    position: relative;
-    left: 0;
-    right: 0;
-    top: 0;
+    position: static;
     width: 100%;
-    height: auto;
-    max-height: none;
     border-bottom: 1px solid #dce3ec;
+    margin-bottom: 12px;
   }
 }

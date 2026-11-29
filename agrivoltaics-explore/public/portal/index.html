@@ -99,42 +99,7 @@
       >
     </div>
     <main id="workspace">
-      <section id="explore-shell" aria-label="Explore">
-        <div class="inspire">
-          <h2>Explore</h2>
-          <p class="inspire-lead">
-            Search a farm, a state, or a record. A row is marked when the
-            source supplied a location.
-          </p>
-          <label class="inspire-search"
-            ><input
-              id="explore-q"
-              placeholder="Search a farm, state, market, or crop"
-              aria-label="Search source records"
-              maxlength="200"
-          /></label>
-          <div id="explore-tasks" class="explore-tasks"></div>
-          <details id="explore-more" class="explore-more">
-            <summary>More layers</summary>
-            <section
-              id="explore-layers"
-              class="iaa-filter-group"
-              aria-label="Source layers"
-            ></section>
-          </details>
-          <div
-            id="explore-reading"
-            class="explore-reading"
-            role="tablist"
-            aria-label="List to read"
-            hidden
-          ></div>
-          <div id="explore-dynamic">
-            <p class="inspire-empty">Loading source records…</p>
-          </div>
-        </div>
-      </section>
-      <section id="map-shell" hidden aria-label="Interactive location map">
+      <section id="map-shell" aria-label="Interactive location map">
         <div id="map-toolbar">
           <span id="map-drag"
             >Location map <small>Drag this bar in floating mode</small></span
@@ -156,6 +121,41 @@
         </div>
       </section>
       <section id="panel">
+        <section id="explore-shell" aria-label="Explore">
+          <div class="inspire">
+            <h2>Explore</h2>
+            <p class="inspire-lead">
+              Search a farm, a state, or a record. A row is marked when the
+              source supplied a location.
+            </p>
+            <label class="inspire-search"
+              ><input
+                id="explore-q"
+                placeholder="Search a farm, state, market, or crop"
+                aria-label="Search source records"
+                maxlength="200"
+            /></label>
+            <div id="explore-tasks" class="explore-tasks"></div>
+            <details id="explore-more" class="explore-more">
+              <summary>More layers</summary>
+              <section
+                id="explore-layers"
+                class="iaa-filter-group"
+                aria-label="Source layers"
+              ></section>
+            </details>
+            <div
+              id="explore-reading"
+              class="explore-reading"
+              role="tablist"
+              aria-label="List to read"
+              hidden
+            ></div>
+            <div id="explore-dynamic">
+              <p class="inspire-empty">Loading source records…</p>
+            </div>
+          </div>
+        </section>
         <div id="notice" role="alert" hidden></div>
         <div id="content" aria-live="polite">
           <h1>Loading WP1 data</h1>

@@ -597,6 +597,7 @@ async function load() {
         " SOURCE COLLECTIONS";
     syncFacets();
     drawMap();
+    setTimeout(() => map.invalidateSize(), 0);
     refreshExplore();
     $("status").textContent =
       summary.total.toLocaleString() +
@@ -960,6 +961,7 @@ function selectView(view) {
   }
   history.replaceState(null, "", "#" + view);
   $("filter-drawer").hidden = true;
+  if ($("explore-shell")) $("explore-shell").hidden = view !== "home";
   map.invalidateSize();
   load();
 }
@@ -1244,6 +1246,18 @@ document.addEventListener("click", async (event) => {
       } else if (kind === "open") {
         state.explore.focus = state.explore.focus === picked ? "" : picked;
         const last = state.explore.last;
+        const row = last?.page?.items?.find((item) => item.id === state.explore.focus);
+        if (row?.latitude != null && row?.longitude != null) {
+          if (selectionMarker) map.removeLayer(selectionMarker);
+          selectionMarker = L.circleMarker([row.latitude, row.longitude], {
+            radius: 9,
+            color: "#16324a",
+            weight: 2,
+            fillColor: colour(row.dataset_key),
+            fillOpacity: 0.95,
+          }).addTo(map);
+          map.flyTo([row.latitude, row.longitude], Math.max(map.getZoom(), 7));
+        }
         if (last?.mode === "search") paintSearch(last.page);
         else if (last?.mode === "layer")
           paintLayer(last.key, last.facet, last.page);
@@ -1349,6 +1363,7 @@ if (
 document
   .querySelectorAll("#tabs button")
   .forEach((b) => b.classList.toggle("active", b.dataset.view === state.view));
+if ($("explore-shell")) $("explore-shell").hidden = state.view !== "home";
 load();
 
 function toggleFilters(open) {
