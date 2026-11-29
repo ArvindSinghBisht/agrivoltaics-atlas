@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>IAA • WP1 Information Explorer</title>
+    <title>IAA • WP1 Map</title>
     <link rel="stylesheet" href="/portal/vendor/leaflet.css" />
     <link rel="stylesheet" href="/portal/dashboard.css" />
     <link rel="stylesheet" href="/portal/field-atlas.css" />
@@ -31,7 +31,7 @@
       ><a href="/backend/" class="admin-link">Administration →</a>
     </header>
     <nav id="tabs" aria-label="WP1 screens">
-      <button data-view="home" class="active">Explore</button
+      <button data-view="home" class="active">Map</button>
       ><button data-view="explore" hidden>All records</button
       ><button data-view="projects">Projects</button
       ><button data-view="district" hidden>Location profile</button
@@ -43,7 +43,7 @@
     </nav>
     <div id="filter-drawer" hidden>
       <div class="drawer-heading">
-        <strong>Choose what to explore</strong
+        <strong>Choose what the map shows</strong>
         ><button id="close-filters" class="quiet">Done ✓</button>
       </div>
       <div class="filters">
@@ -121,9 +121,9 @@
         </div>
       </section>
       <section id="panel">
-        <section id="explore-shell" aria-label="Explore">
+        <section id="explore-shell" aria-label="Map">
           <div class="inspire">
-            <h2>Explore</h2>
+            <h2>Map</h2>
             <p class="inspire-lead">
               Search a farm, a state, or a record. A row is marked when the
               source supplied a location.
@@ -165,10 +165,10 @@
     </main>
     <dialog id="help-dialog">
       <button id="close-help" class="close">Close ×</button>
-      <h1>Explore in three simple steps</h1>
+      <h1>Use the map in three simple steps</h1>
       <ol>
         <li>
-          Search a name, or open a layer in Explore. A row is marked when the
+          Search a name, or open a layer on the Map. A row is marked when the
           source supplied a location.
         </li>
         <li>

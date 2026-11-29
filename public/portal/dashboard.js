@@ -852,7 +852,7 @@ async function render(generation = state.request) {
       heading(
         "Location",
         filters.district || filters.state || "India",
-        "Search in Explore, or choose a state and district.",
+        "Search on the Map, or choose a state and district.",
       ) +
       '<button class="location-picker" data-action="choose"><span>State / district</span><strong>' +
       e(
@@ -868,7 +868,7 @@ async function render(generation = state.request) {
   if (["explore", "projects"].includes(state.view)) {
     content.innerHTML =
       heading(
-        state.view === "projects" ? "Project registry" : "Information explorer",
+        state.view === "projects" ? "Project registry" : "All records",
         title(),
         "Filter by source geography and period. Every displayed value comes from the backend.",
       ) +
@@ -962,7 +962,7 @@ async function render(generation = state.request) {
     content.innerHTML = heading(
       "Compare",
       "Source-by-source comparison",
-      "Select two to four records in Projects or Explore data. Units and periods remain visible.",
+      "Select two to four records in Projects or on the Map. Units and periods remain visible.",
     );
     if (state.selected.size < 2) {
       content.innerHTML += empty(
@@ -1011,7 +1011,7 @@ async function render(generation = state.request) {
       heading(
         "Learn",
         "Solar and farming, explained simply",
-        "Open a question to understand the basics, then search a place in Explore.",
+        "Open a question to understand the basics, then search a place on the Map.",
       ) +
       '<div class="learning-list"><details open><summary>What is agrivoltaics?</summary><p>It means using the same land for agriculture and solar electricity. The design needs to leave enough room and suitable light for the intended farming activity.</p></details><details><summary>What does the map show?</summary><p>Points represent source records with supplied coordinates. Select a point to see its original information. A missing point does not mean a facility does not exist; its coordinates may not have been supplied.</p></details><details><summary>What do panel height and spacing change?</summary><p>They affect the space below and between panels, and how shadows fall. Use “Try a solar layout” to explore the geometry using your own inputs.</p></details><details><summary>Does more shade mean better crops?</summary><p>Not automatically. Crop response depends on the crop, local weather, water and the design. This portal does not invent crop-yield predictions from a shading diagram.</p></details><details><summary>Where does the information come from?</summary>' +
       s.datasets
@@ -1024,7 +1024,7 @@ async function render(generation = state.request) {
             "</span></p>",
         )
         .join("") +
-      '<button class="quiet" data-goto="catalogue">View data and sources →</button></details><details><summary>Are policies and publications available?</summary><p>No policy or publication documents were included in the current source upload. Source notes remain available in the data catalogue.</p></details></div><button data-goto="home">Explore a location →</button>';
+      '<button class="quiet" data-goto="catalogue">View data and sources →</button></details><details><summary>Are policies and publications available?</summary><p>No policy or publication documents were included in the current source upload. Source notes remain available in the data catalogue.</p></details></div><button data-goto="home">Open the map →</button>';
   }
   if (state.view === "shading") {
     content.innerHTML =
@@ -1195,7 +1195,7 @@ map.on("click", async (event) => {
         "What is near this point?",
         "Select a source record below to learn more. Distances are based on supplied coordinates.",
       ) +
-      '<div class="journey"><span>1 · Location selected</span><span class="current">2 · Explore nearby</span></div><div id="point-nearby">Finding nearby records…</div>';
+      '<div class="journey"><span>1 · Location selected</span><span class="current">2 · Nearby on the map</span></div><div id="point-nearby">Finding nearby records…</div>';
     await nearby(lat, lng, "point-nearby");
   } catch (error) {
     showError(error);
