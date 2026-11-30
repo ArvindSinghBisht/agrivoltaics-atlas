@@ -456,36 +456,61 @@ function pinColor(key) {
     }[key] || colour(key)
   );
 }
+function pinLabel(key) {
+  return (
+    {
+      agrivoltaics: "Agrivoltaic site",
+      fpos: "Farmer producer organisation",
+      mandis: "Market / mandi",
+      "cold-chain": "Cold chain",
+      "food-grains": "Food grains",
+      "egg-production": "Egg production",
+      "irrigation-typology": "Irrigation",
+    }[key] || "Mapped record"
+  );
+}
 function pinGlyph(key) {
-  const paths = {
-    agrivoltaics: '<path d="M4 15.5h16M6.5 15.5V9h11v6.5M9 9 12 5.5 15 9"/>',
-    fpos: '<circle cx="9" cy="8" r="2"/><circle cx="15.2" cy="8.6" r="1.6"/><path d="M4.6 16.4c.6-2.2 2.3-3.3 4.4-3.3s3.8 1.1 4.4 3.3M12.8 16.2c.4-1.6 1.7-2.5 3.4-2.5 1.5 0 2.6.7 3.1 2.2"/>',
-    mandis: '<path d="M5 9.5h14l-1.2 8H6.2L5 9.5zM8 9.5V7.2a4 4 0 0 1 8 0v2.3"/>',
-    "cold-chain": '<rect x="7" y="4" width="10" height="16" rx="1.5"/><path d="M7 10h10M10 7h.1M10 13.5h.1M10 16.5h.1"/>',
-    "food-grains": '<path d="M12 4c2.2 3 4.2 5.2 4.2 8.1a4.2 4.2 0 1 1-8.4 0C7.8 9.2 9.8 7 12 4z"/>',
-    "egg-production": '<ellipse cx="12" cy="13" rx="5" ry="6.2"/>',
-    "irrigation-typology": '<path d="M4 17h16M7 17V8h10v9M9.5 8V5h5v3"/>',
+  const icons = {
+    agrivoltaics:
+      '<path d="M5 16.5h14"/><path d="M7.2 16.5V10h9.6v6.5"/><path d="M9.4 10 12 6.6 14.6 10"/><path d="M8.6 12.8h6.8M8.6 14.8h6.8"/>',
+    fpos:
+      '<circle cx="9" cy="8.2" r="2.1"/><circle cx="15.3" cy="8.8" r="1.7"/><path d="M4.6 16.7c.7-2.3 2.4-3.5 4.5-3.5s3.8 1.2 4.5 3.5"/><path d="M12.8 16.5c.4-1.6 1.7-2.5 3.3-2.5 1.4 0 2.6.7 3.2 2.1"/>',
+    mandis:
+      '<path d="M5.2 9.3h13.6l-1.2 8H6.4L5.2 9.3z"/><path d="M8.4 9.3V7.2a3.6 3.6 0 0 1 7.2 0v2.1"/><path d="M9.5 12.4h5"/>',
+    "cold-chain":
+      '<rect x="7.2" y="4" width="9.6" height="16" rx="1.5"/><path d="M7.2 10h9.6"/><path d="M10.2 7h.01M10.2 13.2h.01M10.2 16.4h.01"/><path d="M13.8 12.4l1.4 1.4-1.4 1.4M15.2 13.8h-2.8"/>',
+    "food-grains":
+      '<path d="M12 4.2c2.1 2.9 4 5.1 4 7.8a4 4 0 1 1-8 0c0-2.7 1.9-4.9 4-7.8z"/><path d="M12 8.4v8.8"/><path d="M9.4 12.2c.8.4 1.7.6 2.6.6s1.8-.2 2.6-.6"/>',
+    "egg-production":
+      '<ellipse cx="12" cy="13" rx="4.8" ry="6"/><path d="M9.8 10.4c.6-.7 1.4-1.1 2.1-1.1"/>',
+    "irrigation-typology":
+      '<path d="M12 4.4c2.4 3 3.9 5.1 3.9 7.2a3.9 3.9 0 1 1-7.8 0c0-2.1 1.5-4.2 3.9-7.2z"/><path d="M5 18.2h14"/>',
   };
   return (
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' +
-    (paths[key] || '<circle cx="12" cy="12" r="3.2"/>') +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    (icons[key] || '<circle cx="12" cy="12" r="3.2"/>') +
     "</svg>"
   );
 }
 function pinIcon(key, selected) {
-  const width = selected ? 40 : 32;
-  const height = selected ? 48 : 40;
+  const width = selected ? 44 : 36;
+  const height = selected ? 52 : 42;
   return L.divIcon({
-    className: "atlas-pin-wrap" + (selected ? " is-selected" : ""),
+    className:
+      "atlas-pin-wrap kind-" +
+      String(key || "record").replace(/[^a-z0-9-]/gi, "") +
+      (selected ? " is-selected" : ""),
     html:
       '<div class="atlas-pin" style="--pin:' +
       pinColor(key) +
-      '">' +
+      '" title="' +
+      e(pinLabel(key)) +
+      '"><span class="atlas-pin-face">' +
       pinGlyph(key) +
-      "</div>",
+      '</span><span class="atlas-pin-pulse" aria-hidden="true"></span></div>',
     iconSize: [width, height],
     iconAnchor: [width / 2, height - 2],
-    popupAnchor: [0, -height + 8],
+    popupAnchor: [0, -height + 10],
   });
 }
 function pinPhoto(props) {
@@ -513,7 +538,12 @@ function pinCard(props) {
     pinPhoto(props) +
     '" alt="' +
     e(alt) +
-    '" /><div class="pin-card-copy"><strong>' +
+    '" /><div class="pin-card-copy"><span class="pin-card-chip" style="--pin:' +
+    pinColor(props.dataset_key) +
+    '">' +
+    pinGlyph(props.dataset_key) +
+    e(pinLabel(props.dataset_key)) +
+    "</span><strong>" +
     e(props.name) +
     "</strong><p>" +
     e(place) +
@@ -529,21 +559,23 @@ const pinPopup = {
   closeButton: true,
   autoPan: true,
   autoPanPadding: [28, 28],
-  minWidth: 260,
-  maxWidth: 320,
+  minWidth: 280,
+  maxWidth: 340,
 };
-function clusterMarker(lat, lng, count, color, noun) {
+function clusterMarker(lat, lng, count, color, noun, key) {
   return L.marker([lat, lng], {
     icon: L.divIcon({
       className: "iaa-cluster-wrap",
       html:
-        '<div class="iaa-cluster" style="background:' +
-        color +
-        '"><b>' +
+        '<div class="iaa-cluster" style="--pin:' +
+        (color || pinColor(key)) +
+        '"><span class="iaa-cluster-glyph">' +
+        pinGlyph(key) +
+        "</span><b>" +
         count +
         "</b></div>",
-      iconSize: [34, 34],
-      iconAnchor: [17, 17],
+      iconSize: [42, 42],
+      iconAnchor: [21, 21],
     }),
     title: count + " " + noun,
   });
@@ -580,23 +612,39 @@ function drawMap() {
       (d) => d.key === props.dataset_key,
     )?.theme;
     const count = group.length;
-    const color = colour(props.dataset_key);
+    const color = pinColor(props.dataset_key);
     const noun = theme === "Projects" ? "sites" : "records";
     const marker =
       count > 1
-        ? clusterMarker(lat, lng, count, color, noun)
+        ? clusterMarker(lat, lng, count, color, noun, props.dataset_key)
         : L.marker([lat, lng], {
             icon: pinIcon(props.dataset_key, false),
-            title: props.name,
+            title: props.name + " · " + pinLabel(props.dataset_key),
             zIndexOffset: theme === "Projects" ? 240 : 80,
           });
     marker.addTo(markers);
-    marker.on("mouseover", () => marker.getElement()?.classList.add("is-hot"));
-    marker.on("mouseout", () => marker.getElement()?.classList.remove("is-hot"));
+    marker.on("mouseover", () => {
+      const el = marker.getElement();
+      el?.classList.add("is-hot");
+      if (el) el.style.zIndex = "650";
+    });
+    marker.on("mouseout", () => {
+      const el = marker.getElement();
+      el?.classList.remove("is-hot");
+      if (el && !el.classList.contains("is-selected")) el.style.zIndex = "";
+    });
     if (count === 1) {
       marker.bindPopup(pinCard(props), pinPopup);
-      marker.on("popupopen", () => marker.getElement()?.classList.add("is-selected"));
-      marker.on("popupclose", () => marker.getElement()?.classList.remove("is-selected"));
+      marker.on("popupopen", () => {
+        const el = marker.getElement();
+        el?.classList.add("is-selected");
+        if (el) el.style.zIndex = "700";
+      });
+      marker.on("popupclose", () => {
+        const el = marker.getElement();
+        el?.classList.remove("is-selected");
+        if (el) el.style.zIndex = "";
+      });
     }
     marker.on("click", (event) => {
       if (count === 1) return;
@@ -612,9 +660,11 @@ function drawMap() {
         e(d.key) +
         '" ' +
         (!state.hiddenLayers.has(d.key) ? "checked" : "") +
-        '><span class="legend-dot" style="background:' +
+        '><span class="legend-pin" style="--pin:' +
         pinColor(d.key) +
-        '"></span>' +
+        '">' +
+        pinGlyph(d.key) +
+        "</span>" +
         e(d.title) +
         "</label>",
     )
