@@ -446,13 +446,13 @@ function clusterCell() {
 function pinColor(key) {
   return (
     {
-      agrivoltaics: "#0E9488",
+      agrivoltaics: "#2F6B4F",
       fpos: "#C47B2B",
-      mandis: "#1F6A8A",
-      "cold-chain": "#3E6D8C",
+      mandis: "#3B6EA5",
+      "cold-chain": "#4A6B7C",
       "food-grains": "#6B8F3A",
       "egg-production": "#A6843D",
-      "irrigation-typology": "#6E6256",
+      "irrigation-typology": "#4C7FA6",
     }[key] || colour(key)
   );
 }
@@ -469,48 +469,41 @@ function pinLabel(key) {
     }[key] || "Mapped record"
   );
 }
+function pinImage(key, size) {
+  const safe = encodeURIComponent(String(key || "agrivoltaics"));
+  return "/portal/icons/" + safe + (size === 48 ? "-48.png" : "-32.png");
+}
 function pinGlyph(key) {
-  const icons = {
-    agrivoltaics:
-      '<path d="M5 16.5h14"/><path d="M7.2 16.5V10h9.6v6.5"/><path d="M9.4 10 12 6.6 14.6 10"/><path d="M8.6 12.8h6.8M8.6 14.8h6.8"/>',
-    fpos:
-      '<circle cx="9" cy="8.2" r="2.1"/><circle cx="15.3" cy="8.8" r="1.7"/><path d="M4.6 16.7c.7-2.3 2.4-3.5 4.5-3.5s3.8 1.2 4.5 3.5"/><path d="M12.8 16.5c.4-1.6 1.7-2.5 3.3-2.5 1.4 0 2.6.7 3.2 2.1"/>',
-    mandis:
-      '<path d="M5.2 9.3h13.6l-1.2 8H6.4L5.2 9.3z"/><path d="M8.4 9.3V7.2a3.6 3.6 0 0 1 7.2 0v2.1"/><path d="M9.5 12.4h5"/>',
-    "cold-chain":
-      '<rect x="7.2" y="4" width="9.6" height="16" rx="1.5"/><path d="M7.2 10h9.6"/><path d="M10.2 7h.01M10.2 13.2h.01M10.2 16.4h.01"/><path d="M13.8 12.4l1.4 1.4-1.4 1.4M15.2 13.8h-2.8"/>',
-    "food-grains":
-      '<path d="M12 4.2c2.1 2.9 4 5.1 4 7.8a4 4 0 1 1-8 0c0-2.7 1.9-4.9 4-7.8z"/><path d="M12 8.4v8.8"/><path d="M9.4 12.2c.8.4 1.7.6 2.6.6s1.8-.2 2.6-.6"/>',
-    "egg-production":
-      '<ellipse cx="12" cy="13" rx="4.8" ry="6"/><path d="M9.8 10.4c.6-.7 1.4-1.1 2.1-1.1"/>',
-    "irrigation-typology":
-      '<path d="M12 4.4c2.4 3 3.9 5.1 3.9 7.2a3.9 3.9 0 1 1-7.8 0c0-2.1 1.5-4.2 3.9-7.2z"/><path d="M5 18.2h14"/>',
-  };
   return (
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    (icons[key] || '<circle cx="12" cy="12" r="3.2"/>') +
-    "</svg>"
+    '<img class="pin-glyph-img" src="' +
+    pinImage(key, 48) +
+    '" alt="" width="18" height="18" />'
   );
 }
 function pinIcon(key, selected) {
-  const width = selected ? 44 : 36;
-  const height = selected ? 52 : 42;
+  const size = selected ? 36 : 28;
   return L.divIcon({
     className:
       "atlas-pin-wrap kind-" +
       String(key || "record").replace(/[^a-z0-9-]/gi, "") +
       (selected ? " is-selected" : ""),
     html:
-      '<div class="atlas-pin" style="--pin:' +
+      '<button type="button" class="atlas-pin" style="--pin:' +
       pinColor(key) +
       '" title="' +
       e(pinLabel(key)) +
-      '"><span class="atlas-pin-face">' +
-      pinGlyph(key) +
-      '</span><span class="atlas-pin-pulse" aria-hidden="true"></span></div>',
-    iconSize: [width, height],
-    iconAnchor: [width / 2, height - 2],
-    popupAnchor: [0, -height + 10],
+      '" aria-label="' +
+      e(pinLabel(key)) +
+      '"><img src="' +
+      pinImage(key, 32) +
+      '" alt="" width="' +
+      size +
+      '" height="' +
+      size +
+      '" /><span class="atlas-pin-pulse" aria-hidden="true"></span></button>',
+    iconSize: [size + 8, size + 8],
+    iconAnchor: [(size + 8) / 2, (size + 8) / 2],
+    popupAnchor: [0, -(size / 2) - 4],
   });
 }
 function pinPhoto(props) {
@@ -569,13 +562,13 @@ function clusterMarker(lat, lng, count, color, noun, key) {
       html:
         '<div class="iaa-cluster" style="--pin:' +
         (color || pinColor(key)) +
-        '"><span class="iaa-cluster-glyph">' +
-        pinGlyph(key) +
-        "</span><b>" +
+        '"><img src="' +
+        pinImage(key, 32) +
+        '" alt="" /><b>' +
         count +
         "</b></div>",
-      iconSize: [42, 42],
-      iconAnchor: [21, 21],
+      iconSize: [40, 40],
+      iconAnchor: [20, 20],
     }),
     title: count + " " + noun,
   });
