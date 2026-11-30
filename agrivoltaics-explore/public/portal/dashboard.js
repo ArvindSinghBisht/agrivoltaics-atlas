@@ -1558,23 +1558,24 @@ function mountDetailMap(lat, lng, key) {
   if (!node) return;
   clearDetailMap();
   detailMap = L.map(node, {
-    zoomControl: true,
+    zoomControl: false,
     scrollWheelZoom: false,
     attributionControl: false,
+    dragging: false,
   });
   L.tileLayer(
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
     { maxZoom: 18 },
   ).addTo(detailMap);
   L.marker([lat, lng], { icon: pinIcon(key, true) }).addTo(detailMap);
-  detailMap.setView([Number(lat), Number(lng)], 13);
+  detailMap.setView([Number(lat), Number(lng)], 12);
   requestAnimationFrame(() => detailMap?.invalidateSize());
 }
 async function openRecord(id) {
   try {
     const row = await api("records/" + encodeURIComponent(id));
     const raw = row.raw || {};
-    const placeKeys = new Set([
+    const skipKeys = new Set([
       "latitude",
       "longitude",
       "state",
@@ -1592,37 +1593,56 @@ async function openRecord(id) {
       "pin_code",
       "pincode",
       "postal_code",
+      "name",
+      "Name",
+      "NAME",
+      "filename",
+      "source_row",
+      "source file",
+      "source row",
     ]);
-    const basic = Object.entries(raw).filter(([key]) => !placeKeys.has(key));
-    const located = Object.entries(raw).filter(
-      ([key]) =>
-        placeKeys.has(key) &&
-        !["state", "district", "state_name", "source_state", "source_district"].includes(key),
-    );
+    const facts = Object.entries(raw).filter(([key, item]) => {
+      if (skipKeys.has(key)) return false;
+      if (item === "" || item === null || item === undefined) return false;
+      if (String(item).trim().toLowerCase() === String(row.name || "").trim().toLowerCase())
+        return false;
+      return true;
+    });
+    const place = [row.district, row.state].filter(Boolean).join(", ");
     const photoAlt = row.dataset_key === "agrivoltaics" ? "Agrivoltaic field" : "Agricultural place";
+    const status =
+      raw.status || raw.Status || raw.STATUS || raw.general_condition || "";
     $("record-content").innerHTML =
-      '<article class="detail-sheet"><p class="detail-kicker">' +
-      e(row.dataset_title || "Source record") +
-      "</p><h1>" +
-      e(row.name) +
-      '</h1><img class="detail-photo" src="' +
+      '<article class="detail-sheet"><div class="detail-top"><img class="detail-photo" src="' +
       pinPhoto(row) +
       '" alt="' +
       e(photoAlt) +
-      '" /><section class="detail-section"><h2>Basic information</h2><div class="detail-rows">' +
-      detailRows([["Source file", row.filename], ["Source row", row.source_row], ...basic]) +
-      "</div>" +
-      (row.dataset_note ? '<p class="detail-note">' + e(row.dataset_note) + "</p>" : "") +
-      (row.quality_notes || []).map((note) => '<p class="warning">' + e(note) + "</p>").join("") +
-      '</section><section class="detail-section"><h2>Location</h2><div class="detail-rows">' +
-      detailRows([["State", row.state], ["District", row.district], ...located]) +
-      "</div>" +
-      (row.latitude !== null ? '<div id="detail-map" aria-label="Map of this record"></div>' : '<p class="detail-note">Map location not supplied.</p>') +
-      '</section><div class="detail-actions"><label><input type="checkbox" data-compare="' +
+      '" /><div class="detail-intro"><p class="detail-kicker">' +
+      e(row.dataset_title || pinLabel(row.dataset_key)) +
+      "</p><h1>" +
+      e(row.name) +
+      "</h1>" +
+      (place ? '<p class="detail-place">' + e(place) + "</p>" : "") +
+      (status
+        ? '<p class="detail-status">' + e(value(status)) + "</p>"
+        : "") +
+      '<label class="detail-compare"><input type="checkbox" data-compare="' +
       e(row.id) +
       '" ' +
       (state.selected.has(row.id) ? "checked" : "") +
-      '> Add to comparison</label></div><div id="nearby-content"></div></article>';
+      "> Compare</label></div></div>" +
+      (facts.length
+        ? '<section class="detail-section"><div class="detail-rows">' +
+          detailRows(facts.slice(0, 8)) +
+          "</div></section>"
+        : "") +
+      (row.quality_notes || [])
+        .slice(0, 2)
+        .map((note) => '<p class="warning detail-note">' + e(note) + "</p>")
+        .join("") +
+      (row.latitude !== null
+        ? '<div id="detail-map" aria-label="Map of this record"></div><div id="nearby-content"></div>'
+        : '<p class="detail-note">Map location not supplied.</p>');
     if (!$("record-dialog").open) $("record-dialog").showModal();
     if (row.latitude !== null) {
       mountDetailMap(row.latitude, row.longitude, row.dataset_key);
@@ -1635,33 +1655,25 @@ async function openRecord(id) {
 }
 async function nearby(lat, lng, target) {
   const result = await api("nearby", { lat, lng, radius: 50 });
-  const block =
-    "<h2>Nearby source records · " +
-    result.radiusKm +
-    ' km</h2><p class="sub">' +
-    e(result.method) +
-    "</p>" +
-    (result.items.length
-      ? '<div class="table-wrap"><table><thead><tr><th>Name</th><th>Dataset</th><th>Distance</th><th>Accuracy</th></tr></thead><tbody>' +
-        result.items
-          .map(
-            (r) =>
-              '<tr><td><button class="quiet" data-open="' +
-              e(r.id) +
-              '">' +
-              e(r.name) +
-              "</button></td><td>" +
-              e(r.dataset_key) +
-              "</td><td>" +
-              Number(r.distance_km).toFixed(2) +
-              " km</td><td>" +
-              e(r.location_accuracy || "Not supplied") +
-              "</td></tr>",
-          )
-          .join("") +
-        "</tbody></table></div>"
-      : empty("No geocoded source records within this radius.")) +
-    result.unavailable.map((x) => '<p class="muted">' + e(x) + "</p>").join("");
+  const items = (result.items || []).slice(0, 4);
+  const block = items.length
+    ? '<div class="detail-nearby"><p class="detail-nearby-label">Nearby · ' +
+      e(String(result.radiusKm)) +
+      " km</p><ul>" +
+      items
+        .map(
+          (r) =>
+            '<li><button type="button" class="quiet" data-open="' +
+            e(r.id) +
+            '">' +
+            e(r.name) +
+            "</button><span>" +
+            Number(r.distance_km).toFixed(1) +
+            " km</span></li>",
+        )
+        .join("") +
+      "</ul></div>"
+    : "";
   if ($(target)) $(target).innerHTML = block;
 }
 map.on("click", async (event) => {
