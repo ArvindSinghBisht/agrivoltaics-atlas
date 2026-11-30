@@ -135,26 +135,6 @@ async function loadPortalBasemap() {
         fillOpacity: 0.92,
       },
     }).addTo(map);
-    const grid = L.layerGroup().addTo(map);
-    referenceGrid = grid;
-    for (let lon = 68; lon <= 98; lon += 5) {
-      L.polyline(
-        [
-          [6.5, lon],
-          [35.6, lon],
-        ],
-        { ...base, color: "#c5d4cc", weight: 0.6 },
-      ).addTo(grid);
-    }
-    for (let lat = 8; lat <= 36; lat += 4) {
-      L.polyline(
-        [
-          [lat, 68],
-          [lat, 97.5],
-        ],
-        { ...base, color: "#c5d4cc", weight: 0.6 },
-      ).addTo(grid);
-    }
     L.geoJSON(indiaStates, {
       ...base,
       style: { color: "#8ea0a8", weight: 0.8, opacity: 0.85, fill: false },
@@ -178,7 +158,6 @@ async function loadPortalBasemap() {
 }
 const markers = L.layerGroup().addTo(map);
 let landFill = null;
-let referenceGrid = null;
 let satelliteOn = false;
 const satelliteTiles = L.tileLayer(
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
@@ -194,11 +173,9 @@ function setSatellite(on) {
     satelliteTiles.addTo(map);
     satelliteTiles.bringToBack();
     landFill?.setStyle({ fillOpacity: 0 });
-    if (referenceGrid && map.hasLayer(referenceGrid)) map.removeLayer(referenceGrid);
   } else {
     if (map.hasLayer(satelliteTiles)) map.removeLayer(satelliteTiles);
     landFill?.setStyle({ fillOpacity: 0.92 });
-    if (referenceGrid && !map.hasLayer(referenceGrid)) referenceGrid.addTo(map);
   }
   const satellite = $("map-basemap");
   const streets = $("map-streets");
