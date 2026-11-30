@@ -76,7 +76,7 @@ try {
   const after = await page.locator("#map-shell").boundingBox();
   assert.ok(after && Math.abs(after.x - before.x) > 50);
   checks.push("Persistent mini-map can be dragged");
-  await page.locator('[data-goto="explore"]').first().click();await filtersOpen();if(!(await page.locator("#dataset").isVisible()))await page.locator("#more-filters").click();
+  await page.locator('[data-view="explore"]').first().click();await filtersOpen();if(!(await page.locator("#dataset").isVisible()))await page.locator("#more-filters").click();
   await page.locator("#dataset").selectOption("egg-production");
   await page.waitForFunction(() =>
     document.getElementById("status")?.textContent?.includes("5,099 matching"),
@@ -109,7 +109,7 @@ try {
     .waitFor();
   await page.getByText("Different dataset types:", { exact: false }).waitFor();
   checks.push("Comparison fetches selected records and marks mixed units");
-  await page.locator('[data-goto="catalogue"]').first().click();
+  await page.locator('[data-view="catalogue"]').first().click();
   await page
     .getByRole("heading", { name: "Understand every source" })
     .waitFor();

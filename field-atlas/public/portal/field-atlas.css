@@ -550,9 +550,12 @@ h3 {
   color: #50694b;
   background: #fff;
 }
-#map .leaflet-control-attribution {
-  font-size: 8px;
-  background: #ffffffbf;
+#map .leaflet-control-attribution,
+#detail-map .leaflet-control-attribution {
+  display: none !important;
+}
+.pin-card {
+  cursor: pointer;
 }
 #layer-control {
   position: absolute;

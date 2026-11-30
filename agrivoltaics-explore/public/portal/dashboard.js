@@ -72,6 +72,7 @@ const indiaBounds = L.latLngBounds([6.7, 68.1], [37.15, 97.5]);
 const indiaReferenceBounds = indiaBounds;
 const map = L.map("map", {
   zoomControl: false,
+  attributionControl: false,
   minZoom: 3,
   maxZoom: 18,
   zoomSnap: 0.1,
@@ -183,7 +184,6 @@ const satelliteTiles = L.tileLayer(
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
   {
     maxZoom: 19,
-    attribution: "Imagery © Esri and its data providers",
   },
 );
 function setSatellite(on) {
@@ -527,7 +527,9 @@ function pinCard(props) {
     [props.district, props.state].filter(Boolean).join(", ") || "Location supplied";
   const alt = props.dataset_key === "agrivoltaics" ? "Agrivoltaic field" : "Agricultural place";
   return (
-    '<article class="pin-card"><img class="pin-card-photo" src="' +
+    '<article class="pin-card" data-open="' +
+    e(props.id) +
+    '" role="button" tabindex="0"><img class="pin-card-photo" src="' +
     pinPhoto(props) +
     '" alt="' +
     e(alt) +
@@ -542,9 +544,7 @@ function pinCard(props) {
     e(place) +
     "</p><b>" +
     e(dataset?.title || "Source record") +
-    '</b><button type="button" data-open="' +
-    e(props.id) +
-    '">View record</button></div></article>'
+    "</b></div></article>"
   );
 }
 const pinPopup = {
@@ -1580,10 +1580,14 @@ function mountDetailMap(lat, lng, key) {
   const node = $("detail-map");
   if (!node) return;
   clearDetailMap();
-  detailMap = L.map(node, { zoomControl: true, scrollWheelZoom: false });
+  detailMap = L.map(node, {
+    zoomControl: true,
+    scrollWheelZoom: false,
+    attributionControl: false,
+  });
   L.tileLayer(
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
-    { maxZoom: 18, attribution: "Map data © Esri" },
+    { maxZoom: 18 },
   ).addTo(detailMap);
   L.marker([lat, lng], { icon: pinIcon(key, true) }).addTo(detailMap);
   detailMap.setView([Number(lat), Number(lng)], 13);
@@ -1846,6 +1850,19 @@ document.addEventListener("change", (event) => {
     .forEach((x) => (x.checked = state.selected.has(id)));
 });
 document.addEventListener("click", async (event) => {
+  try {
+    const openHost = event.target.closest("[data-open]");
+    if (
+      openHost?.dataset.open &&
+      !event.target.closest("input, textarea, select, a, label")
+    ) {
+      await openRecord(openHost.dataset.open);
+      return;
+    }
+  } catch (error) {
+    showError(error);
+    return;
+  }
   const b = event.target.closest("button");
   if (!b) return;
   try {
@@ -1856,10 +1873,6 @@ document.addEventListener("click", async (event) => {
     if (b.dataset.action === "choose") {
       $("filter-drawer").hidden = false;
       map.invalidateSize();
-      return;
-    }
-    if (b.dataset.open) {
-      await openRecord(b.dataset.open);
       return;
     }
     if (b.dataset.locate) {
