@@ -1,15 +1,23 @@
 {
   "mcpServers": {
     "coderabbit": {
-      "type": "streamable-http",
-      "url": "https://mcp.coderabbit.ai/"
+      "url": "https://mcp.coderabbit.ai/",
+      "auth": {
+        "scopes": [
+          "connection",
+          "account:read",
+          "usage:read",
+          "repositories:read",
+          "pull_requests:read",
+          "reviews:write",
+          "code:read"
+        ]
+      }
     },
     "coderabbit-docs": {
-      "type": "streamable-http",
       "url": "https://docs.coderabbit.ai/mcp"
     },
     "mobbin": {
-      "type": "streamable-http",
       "url": "https://api.mobbin.com/mcp"
     }
   }
