@@ -1888,36 +1888,46 @@ $("map-toggle").onclick = () => {
   state.floating = !state.floating;
   $("workspace").classList.toggle("floating", state.floating);
   $("map-toggle").textContent = state.floating ? "Dock map" : "Float map";
-  if (!state.floating) {
-    $("map-shell").style.left = "";
-    $("map-shell").style.top = "";
-    $("map-shell").style.bottom = "";
-    $("map-shell").style.width = "";
-    $("map-shell").style.height = "";
-  }
-  setTimeout(() => map.invalidateSize(), 80);
+  const shell = $("map-shell");
+  shell.style.left = "";
+  shell.style.top = "";
+  shell.style.right = "";
+  shell.style.bottom = "";
+  shell.style.width = "";
+  shell.style.height = "";
+  requestAnimationFrame(() => {
+    map.invalidateSize();
+    setTimeout(() => map.invalidateSize(), 120);
+  });
 };
 new ResizeObserver(() => map.invalidateSize()).observe($("map-shell"));
 $("map-toolbar").onpointerdown = (event) => {
-  if (!state.floating || event.target.closest("button")) return;
+  if (!state.floating || event.target.closest("button, a, input, select, summary"))
+    return;
   event.preventDefault();
-  const bar = $("map-toolbar"),
-    shell = $("map-shell"),
-    box = shell.getBoundingClientRect(),
-    dx = event.clientX - box.left,
-    dy = event.clientY - box.top;
-  bar.setPointerCapture(event.pointerId);
-  bar.onpointermove = (ev) => {
-    shell.style.left =
-      Math.max(0, Math.min(innerWidth - box.width, ev.clientX - dx)) + "px";
-    shell.style.top =
-      Math.max(0, Math.min(innerHeight - box.height, ev.clientY - dy)) + "px";
+  const bar = $("map-toolbar");
+  const shell = $("map-shell");
+  const box = shell.getBoundingClientRect();
+  const dx = event.clientX - box.left;
+  const dy = event.clientY - box.top;
+  const move = (ev) => {
+    const nextLeft = Math.max(0, Math.min(innerWidth - box.width, ev.clientX - dx));
+    const nextTop = Math.max(0, Math.min(innerHeight - box.height, ev.clientY - dy));
+    shell.style.right = "auto";
     shell.style.bottom = "auto";
+    shell.style.left = nextLeft + "px";
+    shell.style.top = nextTop + "px";
   };
-  bar.onpointerup = () => {
-    bar.onpointermove = null;
-    bar.onpointerup = null;
+  const stop = () => {
+    bar.releasePointerCapture?.(event.pointerId);
+    bar.removeEventListener("pointermove", move);
+    bar.removeEventListener("pointerup", stop);
+    bar.removeEventListener("pointercancel", stop);
   };
+  bar.setPointerCapture(event.pointerId);
+  bar.addEventListener("pointermove", move);
+  bar.addEventListener("pointerup", stop);
+  bar.addEventListener("pointercancel", stop);
 };
 $("map-legend").onchange = (event) => {
   const key = event.target.dataset.layer;
