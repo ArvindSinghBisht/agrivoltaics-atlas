@@ -7,6 +7,7 @@ const reduced =
   matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let motionPress = null;
+let motionAnimate = null;
 let anime = window.anime || null;
 
 async function loadMotion() {
@@ -14,21 +15,14 @@ async function loadMotion() {
   try {
     const mod = await import("https://cdn.jsdelivr.net/npm/motion@12.23.12/+esm");
     motionPress = mod.press || mod.default?.press || null;
+    motionAnimate = mod.animate || mod.default?.animate || null;
   } catch {
     motionPress = null;
+    motionAnimate = null;
   }
 }
 
-function tapTarget(node) {
-  if (!node || reduced) return;
-  if (motionPress) {
-    try {
-      motionPress(node, [0.97, 1.02], { duration: 0.16 });
-      return;
-    } catch {
-      /* fall through */
-    }
-  }
+function fallbackTap(node) {
   node.addEventListener(
     "pointerdown",
     () => {
@@ -42,6 +36,22 @@ function tapTarget(node) {
   node.addEventListener("pointerup", reset, { passive: true });
   node.addEventListener("pointerleave", reset, { passive: true });
   node.addEventListener("pointercancel", reset, { passive: true });
+}
+
+function tapTarget(node) {
+  if (!node || reduced) return;
+  if (motionPress && motionAnimate) {
+    try {
+      motionPress(node, (element) => {
+        motionAnimate(element, { scale: 0.97 }, { duration: 0.14 });
+        return () => motionAnimate(element, { scale: 1 }, { duration: 0.16 });
+      });
+      return;
+    } catch {
+      /* fall through */
+    }
+  }
+  fallbackTap(node);
 }
 
 export function bindTap(root = document) {
