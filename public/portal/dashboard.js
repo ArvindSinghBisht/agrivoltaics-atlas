@@ -528,11 +528,11 @@ function pinGlyph(key) {
   return (
     '<img class="pin-glyph-img" src="' +
     pinImage(key) +
-    '" alt="" width="18" height="18" />'
+    '" alt="" width="14" height="14" />'
   );
 }
 function pinIcon(key, selected) {
-  const size = selected ? 40 : 32;
+  const size = selected ? 20 : 16;
   return L.divIcon({
     className:
       "atlas-pin-wrap kind-" +
@@ -551,10 +551,10 @@ function pinIcon(key, selected) {
       size +
       '" height="' +
       size +
-      '" /><span class="atlas-pin-pulse" aria-hidden="true"></span></button>',
-    iconSize: [size + 10, size + 10],
-    iconAnchor: [(size + 10) / 2, (size + 10) / 2],
-    popupAnchor: [0, -(size / 2) - 4],
+      '" /></button>',
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    popupAnchor: [0, -(size / 2) - 2],
   });
 }
 function pinPhoto(props) {
@@ -614,12 +614,12 @@ function clusterMarker(lat, lng, count, color, noun, key) {
         '<div class="iaa-cluster" style="--pin:' +
         (color || pinColor(key)) +
         '"><img src="' +
-        pinImage(key, 32) +
+        pinImage(key) +
         '" alt="" /><b>' +
         count +
         "</b></div>",
-      iconSize: [40, 40],
-      iconAnchor: [20, 20],
+      iconSize: [28, 28],
+      iconAnchor: [14, 14],
     }),
     title: count + " " + noun,
   });

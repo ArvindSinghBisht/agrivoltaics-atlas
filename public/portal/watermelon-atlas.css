@@ -618,7 +618,38 @@
   box-shadow: 0 12px 32px oklch(0 0 0 / 0.14);
 }
 .watermelon-atlas .atlas-pin {
-  filter: drop-shadow(0 0 8px color-mix(in oklab, var(--primary) 35%, transparent));
+  filter: drop-shadow(0 1px 1px rgba(20, 28, 24, 0.28));
+}
+.watermelon-atlas .atlas-pin img,
+.watermelon-atlas .pin-glyph-img,
+.watermelon-atlas .legend-pin img,
+.watermelon-atlas .iaa-cluster img {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+.watermelon-atlas .legend-pin {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.watermelon-atlas .legend-pin img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+.watermelon-atlas .iaa-cluster {
+  width: 28px;
+  height: 28px;
+  filter: drop-shadow(0 2px 4px rgba(28, 23, 16, 0.22));
+}
+.watermelon-atlas .iaa-cluster img {
+  width: 28px;
+  height: 28px;
 }
 
 .watermelon-atlas #filter-drawer,
