@@ -530,7 +530,7 @@ function pinGlyph(key) {
   return (
     '<img class="pin-glyph-img" src="' +
     pinImage(key) +
-    '?v=figma1" alt="" width="14" height="14" />'
+    '?v=icons-prev1" alt="" width="14" height="14" />'
   );
 }
 function pinIcon(key, selected) {
@@ -549,7 +549,7 @@ function pinIcon(key, selected) {
       e(pinLabel(key)) +
       '"><img src="' +
       pinImage(key) +
-      '?v=figma1" alt="" width="' +
+      '?v=icons-prev1" alt="" width="' +
       size +
       '" height="' +
       size +

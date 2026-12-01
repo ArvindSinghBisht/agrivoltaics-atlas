@@ -1,13 +1,8 @@
-<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g>
-<g>
-<path d="M32 62C48.5685 62 62 48.5685 62 32C62 15.4315 48.5685 2 32 2C15.4315 2 2 15.4315 2 32C2 48.5685 15.4315 62 32 62Z" fill="#2B6CA8"/>
-</g>
-<g>
-<path d="M23 29L28 20M41 29L36 20" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
-<path d="M18 30H46L42.5 43.5C42.1667 45.1667 41.1667 46 39.5 46H24.5C22.8333 46 21.8333 45.1667 21.5 43.5L18 30Z" fill="white"/>
-<path d="M17 30H47" stroke-width="4" stroke-linecap="round" stroke="white"/>
-<path d="M27 35L28 41M37 35L36 41" stroke-width="3" stroke-linecap="round" stroke="#2B6CA8"/>
-</g>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <circle cx="32" cy="32" r="30" fill="#2B6CA8"/>
+  
+  <g fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 28h28l-3 18H21L18 28Z"/>
+    <path d="M24 28c0-7 3.5-12 8-12s8 5 8 12"/>
+  </g>
 </svg>
