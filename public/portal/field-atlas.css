@@ -519,13 +519,13 @@ h3 {
   border: none;
 }
 .iaa-cluster {
-  width: 28px;
-  height: 28px;
-  min-width: 28px;
-  min-height: 28px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
   padding: 0;
   border-radius: 50%;
-  background: transparent;
+  background: var(--pin, #16324a);
   color: #fff;
   display: grid;
   place-items: center;
@@ -1648,12 +1648,12 @@ dialog[open] {
   border: 0;
   background: transparent;
   box-shadow: none;
-  filter: drop-shadow(0 1px 1px rgba(20, 28, 24, 0.28));
-  transition: transform 140ms ease, filter 140ms ease;
+  filter: none;
+  transition: transform 140ms ease;
 }
 .atlas-pin img {
-  width: 16px;
-  height: 16px;
+  width: 13px;
+  height: 13px;
   display: block;
   border: 0;
   border-radius: 0;
@@ -1667,40 +1667,32 @@ dialog[open] {
   display: none;
 }
 .atlas-pin-wrap.is-hot .atlas-pin {
-  transform: scale(1.1);
-  filter: drop-shadow(0 1px 2px rgba(20, 28, 24, 0.35));
+  transform: scale(1.12);
   z-index: 2;
 }
 .atlas-pin-wrap.is-selected .atlas-pin {
-  transform: scale(1.15);
+  transform: scale(1.2);
 }
 .atlas-pin-wrap.is-selected .atlas-pin img {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 .iaa-cluster {
   position: relative;
-  width: 28px;
-  height: 28px;
+  width: 100%;
+  height: 100%;
   display: grid;
   place-items: center;
   color: #fff;
   border: 0;
   border-radius: 999px;
-  background: transparent;
+  background: var(--pin, #16324a);
   box-shadow: none;
+  filter: none;
   transition: transform 160ms ease;
-  filter: drop-shadow(0 2px 4px rgba(28, 23, 16, 0.22));
 }
 .iaa-cluster img {
-  position: absolute;
-  inset: 0;
-  width: 28px;
-  height: 28px;
-  border-radius: 0;
-  border: 0;
-  background: transparent;
-  opacity: 1;
+  display: none;
 }
 .iaa-cluster-wrap:hover .iaa-cluster,
 .iaa-cluster-wrap.is-hot .iaa-cluster {
@@ -1709,15 +1701,16 @@ dialog[open] {
 .iaa-cluster b {
   position: relative;
   z-index: 1;
-  min-width: 16px;
-  padding: 2px 4px;
-  border-radius: 999px;
-  background: rgba(12, 18, 16, 0.62);
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
   font-family: var(--label);
   font-size: 10px;
   font-weight: 800;
   line-height: 1;
   text-align: center;
+  color: #fff;
 }
 .legend-pin {
   width: 14px;

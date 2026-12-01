@@ -486,9 +486,11 @@ function syncFacets() {
 }
 function clusterCell() {
   const zoom = map.getZoom();
-  if (zoom < 5) return 1.8;
-  if (zoom < 6) return 0.9;
-  if (zoom < 7) return 0.4;
+  if (zoom < 5) return 2.4;
+  if (zoom < 6) return 1.4;
+  if (zoom < 7) return 0.7;
+  if (zoom < 8) return 0.35;
+  if (zoom < 9) return 0.18;
   return 0;
 }
 function pinColor(key) {
@@ -532,7 +534,7 @@ function pinGlyph(key) {
   );
 }
 function pinIcon(key, selected) {
-  const size = selected ? 20 : 16;
+  const size = selected ? 18 : 13;
   return L.divIcon({
     className:
       "atlas-pin-wrap kind-" +
@@ -607,19 +609,18 @@ const pinPopup = {
   maxWidth: 340,
 };
 function clusterMarker(lat, lng, count, color, noun, key) {
+  const size = count > 40 ? 26 : count > 15 ? 22 : 18;
   return L.marker([lat, lng], {
     icon: L.divIcon({
       className: "iaa-cluster-wrap",
       html:
         '<div class="iaa-cluster" style="--pin:' +
         (color || pinColor(key)) +
-        '"><img src="' +
-        pinImage(key) +
-        '" alt="" /><b>' +
+        '"><b>' +
         count +
         "</b></div>",
-      iconSize: [28, 28],
-      iconAnchor: [14, 14],
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size / 2],
     }),
     title: count + " " + noun,
   });
