@@ -423,13 +423,13 @@ function clusterCell() {
 function pinColor(key) {
   return (
     {
-      agrivoltaics: "#2F6B4F",
-      fpos: "#C47B2B",
-      mandis: "#3B6EA5",
-      "cold-chain": "#4A6B7C",
-      "food-grains": "#6B8F3A",
-      "egg-production": "#A6843D",
-      "irrigation-typology": "#4C7FA6",
+      agrivoltaics: "#1B7A4C",
+      fpos: "#C25E12",
+      mandis: "#2B6CA8",
+      "cold-chain": "#3A6F83",
+      "food-grains": "#628B28",
+      "egg-production": "#B07A1F",
+      "irrigation-typology": "#3578A4",
     }[key] || colour(key)
   );
 }
@@ -439,26 +439,29 @@ function pinLabel(key) {
       agrivoltaics: "Agrivoltaic site",
       fpos: "Farmer producer organisation",
       mandis: "Market / mandi",
-      "cold-chain": "Cold chain",
+      "cold-chain": "Cold store",
       "food-grains": "Food grains",
       "egg-production": "Egg production",
-      "irrigation-typology": "Irrigation",
+      "irrigation-typology": "Irrigation / roads",
     }[key] || "Mapped record"
   );
 }
 function pinImage(key, size) {
   const safe = encodeURIComponent(String(key || "agrivoltaics"));
-  return "/portal/icons/" + safe + (size === 48 ? "-48.png" : "-32.png");
+  // SVG stays sharp on the map; PNG kept as fallback sizes for older embeds.
+  if (size === "png32") return "/portal/icons/" + safe + "-32.png";
+  if (size === "png48") return "/portal/icons/" + safe + "-48.png";
+  return "/portal/icons/" + safe + ".svg";
 }
 function pinGlyph(key) {
   return (
     '<img class="pin-glyph-img" src="' +
-    pinImage(key, 48) +
+    pinImage(key) +
     '" alt="" width="18" height="18" />'
   );
 }
 function pinIcon(key, selected) {
-  const size = selected ? 36 : 28;
+  const size = selected ? 40 : 32;
   return L.divIcon({
     className:
       "atlas-pin-wrap kind-" +
@@ -472,14 +475,14 @@ function pinIcon(key, selected) {
       '" aria-label="' +
       e(pinLabel(key)) +
       '"><img src="' +
-      pinImage(key, 32) +
+      pinImage(key) +
       '" alt="" width="' +
       size +
       '" height="' +
       size +
       '" /><span class="atlas-pin-pulse" aria-hidden="true"></span></button>',
-    iconSize: [size + 8, size + 8],
-    iconAnchor: [(size + 8) / 2, (size + 8) / 2],
+    iconSize: [size + 10, size + 10],
+    iconAnchor: [(size + 10) / 2, (size + 10) / 2],
     popupAnchor: [0, -(size / 2) - 4],
   });
 }
