@@ -12,14 +12,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/portal/vendor/leaflet.css" />
     <link rel="stylesheet" href="/portal/dashboard.css" />
     <link rel="stylesheet" href="/portal/field-atlas.css" />
+    <link rel="stylesheet" href="/portal/watermelon-atlas.css" />
   </head>
-  <body class="field-workbench">
+  <body class="field-workbench watermelon-atlas">
     <header class="site-header" id="siteHeader">
       <a class="brand" href="/portal/index.html"
         ><img
@@ -27,6 +28,11 @@
           src="/portal/iaa-logo.png"
           alt="India Agrivoltaics Alliance"
       /></a>
+      <div class="wm-status" aria-label="Data status">
+        <span class="on"><i></i> Live atlas</span>
+        <span class="ok">Mapped</span>
+        <span>Source records</span>
+      </div>
       <div class="header-cta">
         <form id="search">
           <input
@@ -37,6 +43,9 @@
           /><button>Search</button>
         </form>
         <button id="choose-location" class="quiet" type="button">Choose location</button>
+        <button id="theme-toggle" class="quiet" type="button" aria-pressed="false">
+          Light
+        </button>
         <button id="help-toggle" class="quiet" type="button">Help</button>
         <a href="/backend/" class="admin-link">Administration</a>
       </div>

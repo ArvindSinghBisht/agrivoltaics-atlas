@@ -1133,6 +1133,7 @@ async function load() {
       : summary.mapped.toLocaleString("en-IN") + " mapped records";
     syncFacets();
     drawMap();
+    document.body.classList.add("is-ready");
     setTimeout(() => {
       map.invalidateSize();
       if (!filters.state && !filters.district && !filters.q && !state.pin)
@@ -1506,6 +1507,7 @@ function selectView(view) {
   history.replaceState(null, "", "#" + view);
   $("filter-drawer").hidden = true;
   if ($("explore-shell")) $("explore-shell").hidden = view !== "home";
+  if (content) content.hidden = view === "home";
   map.invalidateSize();
   load();
 }
@@ -2060,6 +2062,21 @@ document.querySelectorAll("#tabs button").forEach((b) => {
   if (on) revealTab(b);
 });
 if ($("explore-shell")) $("explore-shell").hidden = state.view !== "home";
+if (content) content.hidden = state.view === "home";
+function applyTheme(dark) {
+  document.body.classList.toggle("dark", dark);
+  document.documentElement.classList.toggle("dark", dark);
+  localStorage.setItem("atlas-theme", dark ? "dark" : "light");
+  const button = $("theme-toggle");
+  if (button) {
+    button.textContent = dark ? "Dark" : "Light";
+    button.setAttribute("aria-pressed", dark ? "true" : "false");
+  }
+}
+applyTheme(localStorage.getItem("atlas-theme") === "dark");
+if ($("theme-toggle"))
+  $("theme-toggle").onclick = () =>
+    applyTheme(!document.body.classList.contains("dark"));
 load();
 
 function toggleFilters(open) {
