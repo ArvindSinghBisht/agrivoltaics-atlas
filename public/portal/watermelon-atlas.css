@@ -661,57 +661,24 @@
   overflow: hidden;
   box-shadow: 0 12px 32px oklch(0 0 0 / 0.14);
 }
+/* Keep InSPIRE pin chrome (white ring, pulse, cluster badges) intact. */
 .watermelon-atlas button.atlas-pin,
 .watermelon-atlas .atlas-pin {
   background: transparent !important;
   border: 0 !important;
-  border-radius: 0 !important;
   box-shadow: none !important;
   padding: 0 !important;
   color: inherit;
   font-size: 0;
   line-height: 0;
-  filter: drop-shadow(0 1px 1.5px rgba(18, 28, 22, 0.28));
 }
 .watermelon-atlas button.atlas-pin:hover,
 .watermelon-atlas .atlas-pin:hover {
   background: transparent !important;
   color: inherit;
-  transform: none;
-}
-.watermelon-atlas .atlas-pin-wrap.is-hot .atlas-pin,
-.watermelon-atlas .atlas-pin-wrap.is-selected .atlas-pin {
-  filter: drop-shadow(0 1px 2px rgba(18, 28, 22, 0.32));
-}
-.watermelon-atlas .atlas-pin img,
-.watermelon-atlas .pin-glyph-img,
-.watermelon-atlas .legend-pin img {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
-}
-.watermelon-atlas .legend-pin {
-  width: 18px;
-  height: 18px;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  overflow: visible;
-}
-.watermelon-atlas .legend-pin img {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
 }
 .watermelon-atlas .iaa-cluster {
-  background: var(--pin, var(--primary));
-  filter: none;
-  border: 0;
-  box-shadow: 0 1px 2px oklch(0 0 0 / 0.22);
-}
-.watermelon-atlas .iaa-cluster img {
-  display: none;
+  background: transparent;
 }
 
 .watermelon-atlas #filter-drawer,

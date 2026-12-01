@@ -486,23 +486,21 @@ function syncFacets() {
 }
 function clusterCell() {
   const zoom = map.getZoom();
-  if (zoom < 5) return 2.4;
-  if (zoom < 6) return 1.4;
-  if (zoom < 7) return 0.7;
-  if (zoom < 8) return 0.35;
-  if (zoom < 9) return 0.18;
+  if (zoom < 5) return 1.8;
+  if (zoom < 6) return 0.9;
+  if (zoom < 7) return 0.4;
   return 0;
 }
 function pinColor(key) {
   return (
     {
-      agrivoltaics: "#1B7A4C",
-      fpos: "#C25E12",
-      mandis: "#2B6CA8",
-      "cold-chain": "#3A6F83",
-      "food-grains": "#628B28",
-      "egg-production": "#B07A1F",
-      "irrigation-typology": "#3578A4",
+      agrivoltaics: "#2F6B4F",
+      fpos: "#C47B2B",
+      mandis: "#3B6EA5",
+      "cold-chain": "#4A6B7C",
+      "food-grains": "#6B8F3A",
+      "egg-production": "#A6843D",
+      "irrigation-typology": "#4C7FA6",
     }[key] || colour(key)
   );
 }
@@ -528,7 +526,7 @@ function pinGlyph(key) {
   return (
     '<img class="pin-glyph-img" src="' +
     pinImage(key, 48) +
-    '?v=inspire1" alt="" width="18" height="18" />'
+    '?v=inspire2" alt="" width="18" height="18" />'
   );
 }
 function pinIcon(key, selected) {
@@ -547,7 +545,7 @@ function pinIcon(key, selected) {
       e(pinLabel(key)) +
       '"><img src="' +
       pinImage(key, 32) +
-      '?v=inspire1" alt="" width="' +
+      '?v=inspire2" alt="" width="' +
       size +
       '" height="' +
       size +
@@ -607,18 +605,19 @@ const pinPopup = {
   maxWidth: 340,
 };
 function clusterMarker(lat, lng, count, color, noun, key) {
-  const size = count > 40 ? 26 : count > 15 ? 22 : 18;
   return L.marker([lat, lng], {
     icon: L.divIcon({
       className: "iaa-cluster-wrap",
       html:
         '<div class="iaa-cluster" style="--pin:' +
         (color || pinColor(key)) +
-        '"><b>' +
+        '"><img src="' +
+        pinImage(key, 32) +
+        '?v=inspire2" alt="" /><b>' +
         count +
         "</b></div>",
-      iconSize: [size, size],
-      iconAnchor: [size / 2, size / 2],
+      iconSize: [40, 40],
+      iconAnchor: [20, 20],
     }),
     title: count + " " + noun,
   });
