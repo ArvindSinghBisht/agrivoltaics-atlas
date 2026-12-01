@@ -1105,7 +1105,7 @@ async function refreshExplore() {
     (stateName || filters.district) &&
     q.length < 2
   ) {
-    box.innerHTML = '<p class="inspire-empty">Loading the source records…</p>';
+    box.innerHTML = loadingHtml();
     try {
       await paintAllForState(stateName, generation);
     } catch (error) {
@@ -1123,7 +1123,7 @@ async function refreshExplore() {
       '<p class="inspire-empty">Choose a task, or open More layers.</p>';
     return;
   }
-  box.innerHTML = '<p class="inspire-empty">Loading the source records…</p>';
+  box.innerHTML = loadingHtml();
   const shared = { district: filters.district, year: filters.year };
   try {
     if (q.length >= 2) {
@@ -1266,6 +1266,7 @@ async function load() {
       : summary.mapped.toLocaleString("en-IN") + " mapped records";
     syncFacets();
     drawMap();
+    document.body.classList.add("is-ready");
     setTimeout(() => {
       map.invalidateSize();
       if (!filters.state && !filters.district && !filters.q && !state.pin)
@@ -1655,6 +1656,7 @@ function selectView(view) {
   history.replaceState(null, "", "#" + view);
   $("filter-drawer").hidden = true;
   if ($("explore-shell")) $("explore-shell").hidden = view !== "home";
+  if (content) content.hidden = view === "home";
   map.invalidateSize();
   load();
 }
@@ -2134,6 +2136,9 @@ document.addEventListener("click", async (event) => {
         state.explore.focus = "";
         filters.dataset = state.explore.reading;
         if ($("dataset")) $("dataset").value = filters.dataset;
+        state.hiddenLayers = new Set(
+          [...keys].filter((key) => key !== "agrivoltaics"),
+        );
         state.offset = 0;
         state.fit = true;
         await load();
@@ -2322,7 +2327,14 @@ for (const key of ["state", "district", "q", "dataset"]) {
   if (valueFromLink) filters[key] = valueFromLink;
 }
 if (filters.q && $("query")) $("query").value = filters.q;
+function loadingHtml() {
+  return (
+    '<div class="atlas-loading" aria-hidden="true"><span></span><span></span><span></span></div>' +
+    '<p class="inspire-empty">Loading source records…</p>'
+  );
+}
 function applyLayout() {
+  document.body.classList.add("atlas-modern");
   document.body.classList.toggle("atlas-friendly", state.friendly);
   const button = $("layout-toggle");
   if (button)
@@ -2351,6 +2363,7 @@ document.querySelectorAll("#tabs button").forEach((b) => {
   if (on) revealTab(b);
 });
 if ($("explore-shell")) $("explore-shell").hidden = state.view !== "home";
+if (content) content.hidden = state.view === "home";
 load();
 
 function toggleFilters(open) {
