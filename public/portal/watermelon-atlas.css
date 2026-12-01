@@ -662,7 +662,6 @@
   box-shadow: 0 12px 32px oklch(0 0 0 / 0.14);
 }
 /* Keep InSPIRE pin chrome and Google-style Supercluster badges intact. */
-.watermelon-atlas button.atlas-pin,
 .watermelon-atlas .atlas-pin,
 .watermelon-atlas button.iaa-cluster,
 .watermelon-atlas .iaa-cluster {
@@ -674,7 +673,6 @@
   font-size: 0;
   line-height: 0;
 }
-.watermelon-atlas button.atlas-pin:hover,
 .watermelon-atlas .atlas-pin:hover,
 .watermelon-atlas button.iaa-cluster:hover,
 .watermelon-atlas .iaa-cluster:hover {

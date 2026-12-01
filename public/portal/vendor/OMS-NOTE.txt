@@ -1,0 +1,4 @@
+Overlapping Marker Spiderfier (OMS) was evaluated for coincident pins
+(Tighten large-dataset guidance). The live portal opens a record-stack
+dialog for shared coordinates instead, which avoids click conflicts with
+Leaflet popups. Supercluster + viewport drawing cover the clustering path.

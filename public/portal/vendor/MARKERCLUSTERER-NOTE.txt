@@ -2,3 +2,8 @@ Map clustering uses Supercluster, the same algorithm used by
 https://github.com/googlemaps/js-markerclusterer
 (@googlemaps/markerclusterer), rendered with the DefaultRenderer-style
 soft SVG circles adapted for Leaflet.
+
+Performance practices follow:
+https://tighten.com/insights/improving-google-maps-performance-on-large-datasets/
+— raster PNG pins, clustering, viewport-only drawing, cluster maxZoom.
+Coincident coordinates open a record-stack dialog (see OMS-NOTE.txt).

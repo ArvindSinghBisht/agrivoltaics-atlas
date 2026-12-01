@@ -24,6 +24,8 @@ Use your working `.env` database settings. Setup applies internal application up
 
 Open **http://localhost:3000/portal/index.html** (or the site root) for WP1. Public browsing requires no login. Administration is at **http://localhost:3000/backend/**. The portal uses Motion tap feedback and Anime.js for list, dialog, and state-switch motion.
 
+The national map follows [Tighten’s large-dataset map practices](https://tighten.com/insights/improving-google-maps-performance-on-large-datasets/) adapted to Leaflet: raster PNG pins, Supercluster clustering with a capped max zoom, and viewport-only marker drawing so pans stay responsive on thousands of records.
+
 See [START_HERE.md](START_HERE.md) for Windows setup, [docs/WP1_FULLSTACK.md](docs/WP1_FULLSTACK.md) for data flow and endpoints, and [docs/DEPLOYMENT_WP1.md](docs/DEPLOYMENT_WP1.md) for Render/Vercel deployment.
 
 ## Cursor MCP: CodeRabbit + Mobbin
