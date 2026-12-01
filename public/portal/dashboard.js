@@ -1186,17 +1186,10 @@ async function load() {
   notice.hidden = true;
   $("status").textContent = "Fetching backend records…";
   try {
-    const chartsOnly = state.view === "charts";
     const [summary, features, page] = await Promise.all([
       api("summary", filters),
-      chartsOnly
-        ? Promise.resolve({ features: state.points || [] })
-        : api("features", filters),
-      chartsOnly && state.page
-        ? Promise.resolve(state.page)
-        : chartsOnly
-          ? Promise.resolve({ items: [], total: 0, offset: 0, limit: 50 })
-          : api("records", { ...filters, limit: 50, offset: state.offset }),
+      api("features", filters),
+      api("records", { ...filters, limit: 50, offset: state.offset }),
     ]);
     if (generation !== state.request) return;
     state.summary = summary;
@@ -1520,15 +1513,6 @@ async function render(generation = state.request) {
         )
         .join("") +
       "</tbody></table></div>";
-  }
-  if (state.view === "charts") {
-    content.innerHTML =
-      heading(
-        "Charts",
-        "Source coverage at a glance",
-        "Built with the shadcn/ui chart pattern on Recharts. Motion and Anime.js animate the rest of the atlas.",
-      ) +
-      '<div class="charts-frame-wrap"><iframe class="charts-frame" title="Field Atlas coverage charts" src="/charts" loading="lazy"></iframe></div>';
   }
   if (state.view === "knowledge") {
     content.innerHTML =
@@ -2186,20 +2170,13 @@ document.querySelectorAll("#tabs button").forEach((b) => {
 });
 if ($("explore-shell")) $("explore-shell").hidden = state.view !== "home";
 if (content) content.hidden = state.view === "home";
-function applyTheme(dark) {
-  document.body.classList.toggle("dark", dark);
-  document.documentElement.classList.toggle("dark", dark);
-  localStorage.setItem("atlas-theme", dark ? "dark" : "light");
-  const button = $("theme-toggle");
-  if (button) {
-    button.textContent = dark ? "Dark" : "Light";
-    button.setAttribute("aria-pressed", dark ? "true" : "false");
-  }
+document.body.classList.remove("dark");
+document.documentElement.classList.remove("dark");
+try {
+  localStorage.removeItem("atlas-theme");
+} catch {
+  /* ignore */
 }
-applyTheme(localStorage.getItem("atlas-theme") === "dark");
-if ($("theme-toggle"))
-  $("theme-toggle").onclick = () =>
-    applyTheme(!document.body.classList.contains("dark"));
 load();
 
 function toggleFilters(open) {
@@ -2267,8 +2244,6 @@ document.addEventListener("input", (event) => {
 const navSymbols = {
   projects:
     '<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/>',
-  charts:
-    '<path d="M4 19V9m5 10V5m5 14v-7m5 7V8"/><path d="M3 19h18"/>',
   shading: '<path d="M4 15l4-8h12l-4 8H4zm3 0-1 5m8-5-1 5M10 7l-3 8m9-8-3 8"/>',
   compare:
     '<path d="M7 3v18M17 3v18M3 8h8m2 8h8"/><circle cx="7" cy="8" r="2"/><circle cx="17" cy="16" r="2"/>',

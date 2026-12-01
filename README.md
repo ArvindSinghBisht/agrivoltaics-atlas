@@ -22,7 +22,7 @@ npm run dev
 
 Use your working `.env` database settings. Setup applies internal application updates, initializes administrator sign-in, and imports all seven supplied CSVs automatically. No manual SQL execution is required.
 
-Open **http://localhost:3000/portal/index.html** (or the site root) for WP1. Public browsing requires no login. Administration is at **http://localhost:3000/backend/**. The portal uses Motion tap feedback and Anime.js for list/dialog motion, and a **Charts** tab embeds `/charts` (shadcn/ui-style Recharts coverage charts).
+Open **http://localhost:3000/portal/index.html** (or the site root) for WP1. Public browsing requires no login. Administration is at **http://localhost:3000/backend/**. The portal uses Motion tap feedback and Anime.js for list, dialog, and state-switch motion.
 
 See [START_HERE.md](START_HERE.md) for Windows setup, [docs/WP1_FULLSTACK.md](docs/WP1_FULLSTACK.md) for data flow and endpoints, and [docs/DEPLOYMENT_WP1.md](docs/DEPLOYMENT_WP1.md) for Render/Vercel deployment.
 

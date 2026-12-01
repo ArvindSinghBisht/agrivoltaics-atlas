@@ -203,7 +203,7 @@ export async function initMotionKit() {
   const observer = new MutationObserver(() => bindTap(document));
   observer.observe(document.body, { childList: true, subtree: true });
   document.addEventListener("atlas:list-updated", () =>
-    riseIn(".inspire-row, .iaa-check, .atlas-chart-card", { stagger: 40 }),
+    riseIn(".inspire-row, .iaa-check", { stagger: 40 }),
   );
   document.addEventListener("atlas:dialog-open", (event) =>
     popDialog(event.detail || document.getElementById("record-dialog")),
