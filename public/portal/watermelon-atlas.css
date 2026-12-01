@@ -84,15 +84,27 @@
 
 .watermelon-atlas button {
   border-radius: calc(var(--radius) - 2px);
-  border: 1px solid transparent;
-  background: var(--primary);
-  color: var(--primary-foreground);
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--foreground);
   font-size: 0.875rem;
   font-weight: 500;
 }
 .watermelon-atlas button:hover {
   filter: none;
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.watermelon-atlas #search button,
+.watermelon-atlas header.site-header #search button {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+.watermelon-atlas #search button:hover,
+.watermelon-atlas header.site-header #search button:hover {
   background: color-mix(in oklab, var(--primary) 90%, black);
+  color: var(--primary-foreground);
 }
 .watermelon-atlas button.quiet,
 .watermelon-atlas .quiet {
@@ -105,6 +117,63 @@
 .watermelon-atlas .quiet:hover {
   background: var(--accent);
   color: var(--accent-foreground);
+}
+
+/* Layer checklist: keep labels readable on light rows */
+.watermelon-atlas .iaa-check,
+.watermelon-atlas .iaa-check:hover,
+.watermelon-atlas .iaa-check.on {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  width: 100%;
+  margin: 0 0 0.35rem;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: none;
+  text-align: left;
+}
+.watermelon-atlas .iaa-check:hover {
+  background: var(--accent);
+  border-color: color-mix(in oklab, var(--primary) 30%, var(--border));
+}
+.watermelon-atlas .iaa-check.on {
+  background: color-mix(in oklab, var(--primary) 8%, var(--card));
+  border-color: color-mix(in oklab, var(--primary) 35%, var(--border));
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+.watermelon-atlas .iaa-check > span:not(.box) {
+  color: var(--foreground);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.watermelon-atlas .iaa-check em {
+  margin-left: auto;
+  max-width: 48%;
+  color: var(--muted-foreground);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: right;
+}
+.watermelon-atlas .iaa-check .box {
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.15rem;
+  border: 1.5px solid color-mix(in oklab, var(--foreground) 28%, transparent);
+  border-radius: 0.25rem;
+  background: var(--background);
+  flex: none;
+}
+.watermelon-atlas .iaa-check.on .box {
+  background: var(--primary);
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 2px var(--card);
 }
 .watermelon-atlas button:focus-visible,
 .watermelon-atlas a:focus-visible,
@@ -424,7 +493,9 @@
   gap: 0.45rem;
   margin: 0.85rem 0 1rem;
 }
-.watermelon-atlas .explore-tasks button {
+.watermelon-atlas .explore-tasks button,
+.watermelon-atlas .explore-tasks button:hover,
+.watermelon-atlas .explore-tasks button.on {
   text-align: left;
   border: 1px solid var(--border);
   background: var(--card);
@@ -444,6 +515,7 @@
   border-color: color-mix(in oklab, var(--primary) 45%, var(--border));
   background: color-mix(in oklab, var(--primary) 10%, var(--card));
   box-shadow: inset 3px 0 0 var(--primary);
+  color: var(--foreground);
 }
 .watermelon-atlas .explore-more {
   border: 1px solid var(--border);
@@ -457,7 +529,21 @@
   font-weight: 600;
   color: var(--foreground);
 }
-.watermelon-atlas .inspire-row {
+.watermelon-atlas .explore-reading button {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+}
+.watermelon-atlas .explore-reading button.on,
+.watermelon-atlas .explore-reading button.on:hover {
+  background: color-mix(in oklab, var(--primary) 12%, var(--card));
+  border-color: color-mix(in oklab, var(--primary) 40%, var(--border));
+  color: var(--foreground);
+  box-shadow: inset 0 -2px 0 var(--primary);
+}
+.watermelon-atlas .inspire-row,
+.watermelon-atlas .inspire-row:hover,
+.watermelon-atlas .inspire-row.on {
   display: flex;
   gap: 0.7rem;
   width: 100%;
@@ -468,6 +554,7 @@
   color: var(--foreground);
   padding: 0.65rem 0.7rem;
   margin: 0 0 0.25rem;
+  box-shadow: none;
 }
 .watermelon-atlas .inspire-row:hover {
   background: var(--accent);
@@ -478,6 +565,13 @@
   border-color: color-mix(in oklab, var(--primary) 28%, var(--border));
   box-shadow: inset 3px 0 0 var(--primary);
   animation: none;
+  color: var(--foreground);
+}
+.watermelon-atlas .inspire-row strong {
+  color: var(--foreground);
+}
+.watermelon-atlas .inspire-row small {
+  color: var(--muted-foreground);
 }
 .watermelon-atlas .inspire-row i {
   width: 0.55rem;
