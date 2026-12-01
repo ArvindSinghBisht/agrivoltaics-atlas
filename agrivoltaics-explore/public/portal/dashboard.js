@@ -24,6 +24,8 @@ const state = {
   points: [],
   pin: null,
   fit: true,
+  friendly: localStorage.getItem("atlas-layout") !== "original",
+  lastRecordId: "",
   explore: {
     q: "",
     active: new Set(),
@@ -1139,11 +1141,27 @@ async function load() {
         fitIndiaReference();
     }, 0);
     refreshExplore();
-    $("status").textContent =
-      summary.total.toLocaleString() +
-      " matching records · " +
-      summary.mapped.toLocaleString() +
-      " mapped";
+    const unmapped = Math.max(0, summary.total - summary.mapped);
+    $("status").textContent = state.friendly
+      ? summary.mapped.toLocaleString("en-IN") +
+        " on the map" +
+        (unmapped
+          ? " · " + unmapped.toLocaleString("en-IN") + " listed without a location"
+          : "")
+      : summary.total.toLocaleString() +
+        " matching records · " +
+        summary.mapped.toLocaleString() +
+        " mapped";
+    if (state.friendly) {
+      const params = new URLSearchParams();
+      for (const key of ["state", "district", "q", "dataset"])
+        if (filters[key]) params.set(key, filters[key]);
+      const next =
+        location.pathname +
+        (params.toString() ? "?" + params : "") +
+        location.hash;
+      history.replaceState(null, "", next);
+    }
     await render(generation);
   } catch (error) {
     if (generation !== state.request) return;
@@ -1540,18 +1558,59 @@ function clearDetailMap() {
   detailMap.remove();
   detailMap = null;
 }
+const PLAIN_LABELS = {
+  crops: "Crops",
+  crop: "Crop",
+  crop_types: "Crops",
+  programme: "Programme",
+  program: "Programme",
+  capacity: "Capacity",
+  year: "Year",
+  season: "Season",
+  status: "Status",
+  general_condition: "Condition",
+  legal_form: "Organisation",
+  facility_type: "Kind of place",
+  reg_no: "Registration",
+  reg_date: "Registered",
+  contact: "Contact",
+  phone: "Phone",
+  mobile: "Phone",
+  code: "Code",
+  commodity: "Commodity",
+  animal_type: "Animals",
+};
+function plainLabel(key) {
+  const raw = String(key || "");
+  return PLAIN_LABELS[raw.toLowerCase()] || label(raw);
+}
+function isContactKey(key) {
+  return /phone|mobile|contact|tel/i.test(String(key));
+}
 function detailRows(entries) {
   return entries
     .filter(([, v]) => v !== "" && v !== null && v !== undefined)
-    .map(
-      ([key, item]) =>
+    .map(([key, item]) => {
+      const shown =
+        item && typeof item === "object" && item.html
+          ? item.html
+          : e(value(item));
+      return (
         '<div class="detail-row"><span>' +
-        e(label(key)) +
+        e(state.friendly ? plainLabel(key) : label(key)) +
         "</span><strong>" +
-        e(value(item)) +
-        "</strong></div>",
-    )
+        shown +
+        "</strong></div>"
+      );
+    })
     .join("");
+}
+function contactHtml(item) {
+  return (
+    '<button type="button" class="quiet reveal-phone" data-phone="' +
+    e(String(item)) +
+    '">Show contact</button>'
+  );
 }
 function mountDetailMap(lat, lng, key) {
   const node = $("detail-map");
@@ -1609,9 +1668,43 @@ async function openRecord(id) {
       return true;
     });
     const place = [row.district, row.state].filter(Boolean).join(", ");
-    const photoAlt = row.dataset_key === "agrivoltaics" ? "Agrivoltaic field" : "Agricultural place";
+    const photoAlt = "Typical picture of this kind of place";
     const status =
       raw.status || raw.Status || raw.STATUS || raw.general_condition || "";
+    state.lastRecordId = row.id;
+    const leadOrder = [
+      "crops",
+      "crop",
+      "crop_types",
+      "programme",
+      "program",
+      "capacity",
+      "year",
+      "season",
+      "commodity",
+      "animal_type",
+    ];
+    const rank = (key) => {
+      const index = leadOrder.indexOf(String(key).toLowerCase());
+      return index === -1 ? 50 : index;
+    };
+    const visible = state.friendly
+      ? facts
+          .filter(([key]) => !/reg_no|registration|source|code|legal_form|facility_type/i.test(key))
+          .sort((a, b) => rank(a[0]) - rank(b[0]))
+      : facts;
+    const more = state.friendly
+      ? facts.filter(([key]) => /reg_no|registration|source|code|legal_form|facility_type/i.test(key))
+      : [];
+    const rowsFor = (entries) =>
+      entries.map(([key, item]) => [
+        key,
+        state.friendly && isContactKey(key) ? { html: contactHtml(item) } : item,
+      ]);
+    const roadNote =
+      state.friendly && row.dataset_key === "irrigation-typology"
+        ? '<p class="detail-note">This row is road length from the source file, not an irrigation site.</p>'
+        : "";
     $("record-content").innerHTML =
       '<article class="detail-sheet"><div class="detail-top"><img class="detail-photo" src="' +
       pinPhoto(row) +
@@ -1623,6 +1716,9 @@ async function openRecord(id) {
       e(row.name) +
       "</h1>" +
       (place ? '<p class="detail-place">' + e(place) + "</p>" : "") +
+      (state.friendly
+        ? '<p class="detail-caption">Typical picture, not a photo of this exact place.</p>'
+        : "") +
       (status
         ? '<p class="detail-status">' + e(value(status)) + "</p>"
         : "") +
@@ -1631,15 +1727,23 @@ async function openRecord(id) {
       '" ' +
       (state.selected.has(row.id) ? "checked" : "") +
       "> Compare</label></div></div>" +
-      (facts.length
+      roadNote +
+      (visible.length
         ? '<section class="detail-section"><div class="detail-rows">' +
-          detailRows(facts.slice(0, 8)) +
+          detailRows(rowsFor(state.friendly ? visible.slice(0, 4) : visible.slice(0, 8))) +
           "</div></section>"
         : "") +
-      (row.quality_notes || [])
-        .slice(0, 2)
-        .map((note) => '<p class="warning detail-note">' + e(note) + "</p>")
-        .join("") +
+      (more.length
+        ? '<details class="detail-more"><summary>More details</summary><div class="detail-rows">' +
+          detailRows(rowsFor(more)) +
+          "</div></details>"
+        : "") +
+      (state.friendly
+        ? ""
+        : (row.quality_notes || [])
+            .slice(0, 2)
+            .map((note) => '<p class="warning detail-note">' + e(note) + "</p>")
+            .join("")) +
       (row.latitude !== null
         ? '<div id="detail-map" aria-label="Map of this record"></div><div id="nearby-content"></div>'
         : '<p class="detail-note">Map location not supplied.</p>');
@@ -2038,6 +2142,19 @@ document.addEventListener("submit", async (event) => {
     showError(error);
   }
 });
+const startParams = new URLSearchParams(location.search);
+for (const key of ["state", "district", "q", "dataset"]) {
+  const valueFromLink = startParams.get(key);
+  if (valueFromLink) filters[key] = valueFromLink;
+}
+if (filters.q && $("query")) $("query").value = filters.q;
+function applyLayout() {
+  document.body.classList.toggle("atlas-friendly", state.friendly);
+  const button = $("layout-toggle");
+  if (button)
+    button.textContent = state.friendly ? "Use original layout" : "Try simpler layout";
+}
+applyLayout();
 const initial = location.hash.slice(1);
 if (
   [...$("tabs").querySelectorAll("[data-view]")].some(
@@ -2069,6 +2186,39 @@ function toggleFilters(open) {
 }
 $("choose-location").onclick = () => toggleFilters(true);
 $("change-location").onclick = () => toggleFilters(true);
+$("layout-toggle").onclick = () => {
+  state.friendly = !state.friendly;
+  localStorage.setItem("atlas-layout", state.friendly ? "friendly" : "original");
+  applyLayout();
+  if (state.summary) load();
+  if (state.lastRecordId && $("record-dialog").open) openRecord(state.lastRecordId);
+};
+$("share-place").onclick = async () => {
+  const params = new URLSearchParams();
+  for (const key of ["state", "district", "q", "dataset"])
+    if (filters[key]) params.set(key, filters[key]);
+  const link =
+    location.origin +
+    location.pathname +
+    (params.toString() ? "?" + params : "") +
+    location.hash;
+  try {
+    await navigator.clipboard.writeText(link);
+    $("share-place").textContent = "Link copied";
+  } catch {
+    $("share-place").textContent = "Copy from the address bar";
+  }
+  setTimeout(() => {
+    if ($("share-place")) $("share-place").textContent = "Copy link";
+  }, 1600);
+};
+document.addEventListener("click", (event) => {
+  const phone = event.target.closest(".reveal-phone");
+  if (!phone) return;
+  event.preventDefault();
+  event.stopPropagation();
+  phone.replaceWith(document.createTextNode(phone.dataset.phone || ""));
+});
 $("close-filters").onclick = () => {
   toggleFilters(false);
   if (filters.state && state.view === "home") selectView("district");
