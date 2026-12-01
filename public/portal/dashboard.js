@@ -94,7 +94,21 @@ function fitIndiaReference() {
   const north = indiaBounds.getNorth();
   const south = indiaBounds.getSouth();
   const center = indiaBounds.getCenter();
-  map.fitBounds(indiaBounds, { padding: [0, 0], animate: false, maxZoom: 8 });
+  const animated = mapMotion();
+  if (animated && typeof map.flyToBounds === "function") {
+    map.flyToBounds(indiaBounds, {
+      padding: [0, 0],
+      maxZoom: 8,
+      duration: 0.85,
+      easeLinearity: 0.2,
+    });
+  } else {
+    map.fitBounds(indiaBounds, {
+      padding: [0, 0],
+      animate: animated,
+      maxZoom: 8,
+    });
+  }
   const span = () =>
     map.latLngToContainerPoint([south, center.lng]).y -
     map.latLngToContainerPoint([north, center.lng]).y;
@@ -103,7 +117,9 @@ function fitIndiaReference() {
   if (current > 0) {
     const snap = map.options.zoomSnap;
     map.options.zoomSnap = 0;
-    map.setZoom(map.getZoom() + Math.log2(available / current), { animate: false });
+    map.setZoom(map.getZoom() + Math.log2(available / current), {
+      animate: animated,
+    });
     map.options.zoomSnap = snap;
   }
   const northY = map.latLngToContainerPoint([north, center.lng]).y;
@@ -206,6 +222,12 @@ function shapeFor(name) {
   const key = stateKey(name);
   return stateShapes.get(STATE_ALIAS[key] || key) || null;
 }
+const prefersReducedMotion =
+  typeof matchMedia === "function" &&
+  matchMedia("(prefers-reduced-motion: reduce)").matches;
+function mapMotion() {
+  return !prefersReducedMotion;
+}
 function clearStateHighlight() {
   if (stateHighlight) {
     map.removeLayer(stateHighlight);
@@ -292,6 +314,7 @@ function districtShape(stateName, districtName) {
 function paintHighlight(shape) {
   clearStateHighlight();
   if (!shape) return;
+  const animated = mapMotion();
   stateHighlight = L.geoJSON(shape.feature, {
     pane: "iaaBase",
     interactive: false,
@@ -299,35 +322,83 @@ function paintHighlight(shape) {
       color: "#0e3b38",
       weight: 2.4,
       fillColor: "#8fe0d3",
-      fillOpacity: 0.45,
+      fillOpacity: animated ? 0 : 0.45,
+      opacity: animated ? 0.35 : 1,
     },
   }).addTo(map);
+  if (animated && window.anime) {
+    const style = { fill: 0, stroke: 0.35, weight: 2.4 };
+    window.anime({
+      targets: style,
+      fill: 0.45,
+      stroke: 1,
+      weight: 2.8,
+      duration: 520,
+      easing: "easeOutCubic",
+      update: () => {
+        stateHighlight?.setStyle({
+          fillOpacity: style.fill,
+          opacity: style.stroke,
+          weight: style.weight,
+        });
+      },
+      complete: () => {
+        stateHighlight?.setStyle({
+          fillOpacity: 0.45,
+          opacity: 1,
+          weight: 2.4,
+        });
+      },
+    });
+  }
+  document.dispatchEvent(
+    new CustomEvent("atlas:area-changed", {
+      detail: { shape, name: shape.name || filters.state || "" },
+    }),
+  );
 }
 function showArea(shape, maxZoom) {
   paintHighlight(shape);
   map.stop();
-  map.fitBounds(shape.bounds, {
+  const opts = {
     paddingTopLeft: [36, 72],
     paddingBottomRight: [36, 40],
     maxZoom,
-    animate: false,
-  });
+  };
+  if (mapMotion() && typeof map.flyToBounds === "function") {
+    map.flyToBounds(shape.bounds, {
+      ...opts,
+      duration: 0.9,
+      easeLinearity: 0.2,
+    });
+  } else {
+    map.fitBounds(shape.bounds, { ...opts, animate: mapMotion() });
+  }
 }
 function holdArea(shape) {
   paintHighlight(shape);
   if (!shape || map.getBounds().contains(shape.bounds)) return;
   map.stop();
-  map.fitBounds(shape.bounds, {
+  const opts = {
     paddingTopLeft: [36, 72],
     paddingBottomRight: [36, 40],
     maxZoom: map.getZoom(),
-    animate: false,
-  });
+  };
+  if (mapMotion() && typeof map.flyToBounds === "function") {
+    map.flyToBounds(shape.bounds, {
+      ...opts,
+      duration: 0.7,
+      easeLinearity: 0.25,
+    });
+  } else {
+    map.fitBounds(shape.bounds, { ...opts, animate: mapMotion() });
+  }
 }
 function revealPoint(lat, lng) {
   if (lat == null || lng == null) return;
   const point = L.latLng(lat, lng);
-  if (!map.getBounds().contains(point)) map.panTo(point, { animate: false });
+  if (!map.getBounds().contains(point))
+    map.panTo(point, { animate: mapMotion(), duration: 0.55 });
 }
 function zoomToState(name) {
   const shape = shapeFor(name);
@@ -1514,6 +1585,7 @@ async function render(generation = state.request) {
 }
 function selectView(view) {
   if(["home","district"].includes(view)){filters.dataset="";filters.crop="";filters.season="";filters.unit="";filters.year="";filters.q="";$("query").value="";}
+  const previous = state.view;
   state.view = view;
   state.offset = 0;
   document.querySelectorAll("#tabs button").forEach((b) => {
@@ -1532,6 +1604,11 @@ function selectView(view) {
   $("filter-drawer").hidden = true;
   if ($("explore-shell")) $("explore-shell").hidden = view !== "home";
   if (content) content.hidden = view === "home";
+  document.dispatchEvent(
+    new CustomEvent("atlas:view-changed", {
+      detail: { from: previous, to: view },
+    }),
+  );
   map.invalidateSize();
   load();
 }
@@ -1787,6 +1864,12 @@ for (const key of [
       state.explore.showAllState = Boolean($(key).value);
       state.explore.focus = "";
       if ($(key).value) state.hiddenLayers.clear();
+      document.body.classList.add("atlas-area-switching");
+      document.dispatchEvent(
+        new CustomEvent("atlas:state-switching", {
+          detail: { state: $(key).value || "" },
+        }),
+      );
     }
     if (key === "district") {
       state.explore.areaPick += 1;
@@ -1952,6 +2035,12 @@ document.addEventListener("click", async (event) => {
         if (picked) state.hiddenLayers.clear();
         state.offset = 0;
         state.fit = true;
+        document.body.classList.add("atlas-area-switching");
+        document.dispatchEvent(
+          new CustomEvent("atlas:state-switching", {
+            detail: { state: picked || "" },
+          }),
+        );
         await load();
         if (pick !== state.explore.areaPick) return;
         if (picked) zoomToState(picked);

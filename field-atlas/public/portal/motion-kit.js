@@ -112,6 +112,87 @@ export function pulsePin(node) {
   });
 }
 
+export function swapPanel(selector = "#explore-dynamic, #content, #location-context") {
+  const nodes = [...document.querySelectorAll(selector)].filter(
+    (node) => node && !node.hidden && node.offsetParent !== null,
+  );
+  if (!nodes.length || reduced) return;
+  if (anime) {
+    anime.remove(nodes);
+    anime({
+      targets: nodes,
+      opacity: [0.35, 1],
+      translateY: [14, 0],
+      duration: 420,
+      easing: "easeOutCubic",
+    });
+    return;
+  }
+  if (motionAnimate) {
+    nodes.forEach((node) => {
+      motionAnimate(
+        node,
+        { opacity: [0.35, 1], y: [14, 0] },
+        { duration: 0.4, easing: "easeOut" },
+      );
+    });
+  }
+}
+
+export function transitionViewChange() {
+  const shell = document.getElementById("panel");
+  if (!shell || reduced) return;
+  shell.classList.add("atlas-view-swap");
+  if (anime) {
+    anime.remove(shell);
+    anime({
+      targets: shell,
+      opacity: [0.25, 1],
+      translateY: [18, 0],
+      duration: 460,
+      easing: "easeOutCubic",
+      complete: () => shell.classList.remove("atlas-view-swap"),
+    });
+  } else if (motionAnimate) {
+    motionAnimate(
+      shell,
+      { opacity: [0.25, 1], y: [18, 0] },
+      {
+        duration: 0.45,
+        easing: "easeOut",
+        onComplete: () => shell.classList.remove("atlas-view-swap"),
+      },
+    );
+  } else {
+    setTimeout(() => shell.classList.remove("atlas-view-swap"), 450);
+  }
+  riseIn("#tabs button.active, #explore-dynamic .inspire-row, #content > *", {
+    stagger: 30,
+    duration: 380,
+  });
+}
+
+export function transitionStateSwitch() {
+  if (reduced) {
+    document.body.classList.remove("atlas-area-switching");
+    return;
+  }
+  swapPanel("#explore-dynamic, #content, #location-context, #context-label");
+  const mapShell = document.getElementById("map-shell");
+  if (mapShell && anime) {
+    anime.remove(mapShell);
+    anime({
+      targets: mapShell,
+      opacity: [0.82, 1],
+      duration: 500,
+      easing: "easeOutCubic",
+    });
+  }
+  window.setTimeout(() => {
+    document.body.classList.remove("atlas-area-switching");
+  }, 700);
+}
+
 export async function initMotionKit() {
   anime = window.anime || anime;
   await loadMotion();
@@ -130,6 +211,11 @@ export async function initMotionKit() {
   document.addEventListener("atlas:pin-hot", (event) =>
     pulsePin(event.detail),
   );
+  document.addEventListener("atlas:state-switching", () => transitionStateSwitch());
+  document.addEventListener("atlas:area-changed", () =>
+    swapPanel("#location-context, #context-label"),
+  );
+  document.addEventListener("atlas:view-changed", () => transitionViewChange());
 }
 
 if (document.readyState === "loading") {

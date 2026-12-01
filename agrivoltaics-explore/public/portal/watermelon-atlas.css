@@ -734,6 +734,35 @@
   }
 }
 
+.watermelon-atlas.atlas-area-switching #panel,
+.watermelon-atlas.atlas-area-switching #location-context {
+  transition:
+    opacity 0.35s var(--ease),
+    transform 0.35s var(--ease);
+}
+
+.watermelon-atlas #panel.atlas-view-swap,
+.watermelon-atlas.atlas-area-switching #explore-dynamic,
+.watermelon-atlas.atlas-area-switching #content {
+  will-change: opacity, transform;
+}
+
+.watermelon-atlas #map .leaflet-interactive,
+.watermelon-atlas #map path.leaflet-interactive {
+  transition:
+    fill-opacity 0.35s var(--ease),
+    stroke-opacity 0.35s var(--ease),
+    stroke-width 0.35s var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watermelon-atlas.atlas-area-switching #panel,
+  .watermelon-atlas.atlas-area-switching #location-context,
+  .watermelon-atlas #map path.leaflet-interactive {
+    transition: none;
+  }
+}
+
 @media (max-width: 900px) {
   .watermelon-atlas #workspace {
     margin: 0 0.65rem 0.65rem;
