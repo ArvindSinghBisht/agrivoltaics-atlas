@@ -1,41 +1,41 @@
-/* Watermelon UI · Gridline-inspired shell for the Field Atlas.
-   Tokens adapted from https://ui.watermelon.sh/dashboard/gridline-dashboard */
+/* Watermelon UI shell · warm paper / brown atlas palette.
+   Layout patterns from https://ui.watermelon.sh/dashboard/gridline-dashboard
+   Colour from the earlier Field Atlas ledger (ink, paper, teal). */
 
 .watermelon-atlas,
 .watermelon-atlas.field-workbench {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --primary: #0ab1ba;
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: #0ab1ba;
+  --background: #f7f2e7;
+  --foreground: #1c1710;
+  --card: #fffaf0;
+  --card-foreground: #1c1710;
+  --primary: #0e3b38;
+  --primary-foreground: #f7f2e7;
+  --secondary: #efe6d2;
+  --secondary-foreground: #1c1710;
+  --muted: #efe6d2;
+  --muted-foreground: rgba(28, 23, 16, 0.64);
+  --accent: #efe6d2;
+  --accent-foreground: #1c1710;
+  --destructive: #9b2c2c;
+  --border: rgba(28, 23, 16, 0.14);
+  --input: rgba(28, 23, 16, 0.14);
+  --ring: #c09a4a;
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --ink: var(--foreground);
-  --muted: oklch(0.556 0 0);
-  --green: var(--primary);
-  --bg: var(--background);
-  --paper: var(--background);
-  --paper-deep: var(--muted);
-  --teal-950: #0a5f66;
-  --teal-900: #0ab1ba;
+  --sidebar: rgba(247, 242, 231, 0.96);
+  --sidebar-foreground: #1c1710;
+  --sidebar-border: rgba(28, 23, 16, 0.1);
+  --ink: #1c1710;
+  --green: #0e9488;
+  --bg: #f7f2e7;
+  --paper: #f7f2e7;
+  --paper-deep: #efe6d2;
+  --teal-950: #04211f;
+  --teal-900: #0e3b38;
   --sheet-width: 380px;
-  --sans: "Geist", "IBM Plex Sans", "Source Sans 3", sans-serif;
-  --serif: "Geist", "IBM Plex Sans", sans-serif;
-  --label: "Geist", "IBM Plex Sans", sans-serif;
-  --mono: "Geist Mono", "IBM Plex Mono", ui-monospace, monospace;
+  --sans: "Source Sans 3", "IBM Plex Sans", "Segoe UI", sans-serif;
+  --serif: Newsreader, "Cormorant Garamond", Georgia, serif;
+  --label: "Source Sans 3", "Plus Jakarta Sans", "IBM Plex Sans", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   background: var(--background);
   color: var(--foreground);
@@ -195,9 +195,9 @@
   width: min(420px, 38vw);
   min-height: 2.75rem;
   margin: 0;
-  border: 0;
+  border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--muted);
+  background: #fffaf0;
   overflow: hidden;
   box-shadow: none;
 }
@@ -266,7 +266,7 @@
   font-weight: 600;
 }
 .watermelon-atlas .wm-status .ok {
-  color: #059669;
+  color: var(--green);
   font-weight: 600;
 }
 .watermelon-atlas .wm-status i {
