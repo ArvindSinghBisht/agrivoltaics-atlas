@@ -661,8 +661,24 @@
   overflow: hidden;
   box-shadow: 0 12px 32px oklch(0 0 0 / 0.14);
 }
+.watermelon-atlas button.atlas-pin,
 .watermelon-atlas .atlas-pin {
   filter: none;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  color: inherit;
+  font-size: 0;
+  line-height: 0;
+}
+.watermelon-atlas button.atlas-pin:hover,
+.watermelon-atlas .atlas-pin:hover {
+  background: transparent !important;
+  color: inherit;
+  filter: none;
+  transform: none;
 }
 .watermelon-atlas .atlas-pin img,
 .watermelon-atlas .pin-glyph-img,
