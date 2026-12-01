@@ -24,9 +24,6 @@ const state = {
   points: [],
   pin: null,
   fit: true,
-  friendly: localStorage.getItem("atlas-layout") !== "original",
-  starterDone: localStorage.getItem("atlas-starter") === "done",
-  lastRecordId: "",
   explore: {
     q: "",
     active: new Set(),
@@ -699,14 +696,9 @@ function ensureExplore() {
   const keys = (state.summary?.datasets || []).map((d) => d.key);
   if (!state.explore.ready) {
     const first = keys.includes("agrivoltaics") ? "agrivoltaics" : keys[0] || "";
-    const waitForStarter = state.friendly && !state.starterDone;
-    state.explore.active = new Set(waitForStarter ? [] : first ? [first] : []);
-    state.explore.reading = waitForStarter ? "" : first;
-    state.explore.task = waitForStarter
-      ? ""
-      : first === "agrivoltaics"
-        ? "crop"
-        : "";
+    state.explore.active = new Set(first ? [first] : []);
+    state.explore.reading = first;
+    state.explore.task = first === "agrivoltaics" ? "crop" : "";
     state.explore.ready = true;
   }
   for (const key of [...state.explore.active])
@@ -714,105 +706,10 @@ function ensureExplore() {
   if (state.explore.reading && !keys.includes(state.explore.reading))
     state.explore.reading = [...state.explore.active][0] || "";
 }
-function shouldShowStarter() {
-  return (
-    state.friendly &&
-    !state.starterDone &&
-    !filters.state &&
-    !filters.district &&
-    !filters.q &&
-    state.explore.q.trim().length < 2 &&
-    !state.explore.task
-  );
-}
-function finishStarter() {
-  state.starterDone = true;
-  localStorage.setItem("atlas-starter", "done");
-  const box = $("atlas-starter");
-  if (box) {
-    box.hidden = true;
-    box.innerHTML = "";
-  }
-}
-function paintStarter() {
-  const box = $("atlas-starter");
-  if (!box || !state.summary) return;
-  const states = (state.summary.facets?.states || []).slice(0, 12);
-  box.hidden = false;
-  box.innerHTML =
-    '<p class="atlas-starter-kicker">Start here</p>' +
-    "<h3>Where do you want to look?</h3>" +
-    '<p>Pick one path. You can change place or layer any time.</p>' +
-    '<div class="atlas-starter-actions">' +
-    '<button type="button" data-start="sites">Find agrivoltaic sites</button>' +
-    '<button type="button" class="quiet" data-start="state">Choose a state</button>' +
-    '<button type="button" class="quiet" data-start="browse">Browse the whole map</button>' +
-    "</div>" +
-    (states.length
-      ? '<div class="atlas-state-grid" id="atlas-state-grid" hidden>' +
-        states
-          .map(
-            (name) =>
-              '<button type="button" data-explore="state:' +
-              encodeURIComponent(name) +
-              '">' +
-              e(name) +
-              "</button>",
-          )
-          .join("") +
-        "</div>"
-      : "");
-  $("explore-dynamic").innerHTML = "";
-}
-function splitListHtml(items) {
-  const located = items.filter(
-    (row) => row.latitude !== null && row.latitude !== undefined,
-  );
-  const missing = items.filter(
-    (row) => row.latitude === null || row.latitude === undefined,
-  );
-  if (!state.friendly)
-    return '<div class="inspire-list">' + items.map(rowButton).join("") + "</div>";
-  return (
-    '<div class="atlas-split">' +
-    '<section class="atlas-list-block"><h3>On the map · ' +
-    located.length.toLocaleString("en-IN") +
-    "</h3>" +
-    (located.length
-      ? located.map(rowButton).join("")
-      : '<p class="inspire-empty">No pins for this selection.</p>') +
-    "</section>" +
-    (missing.length
-      ? '<section class="atlas-list-block atlas-unmapped"><h3>Also listed · no pin · ' +
-        missing.length.toLocaleString("en-IN") +
-        '</h3><p class="atlas-unmapped-note">These records match the place, but the source did not supply coordinates.</p>' +
-        missing.map(rowButton).join("") +
-        "</section>"
-      : "") +
-    "</div>"
-  );
-}
 function paintExploreChrome() {
   ensureExplore();
   const datasets = state.summary?.datasets || [];
   const byKey = (key) => datasets.find((d) => d.key === key);
-  const starter = shouldShowStarter();
-  if ($("explore-title"))
-    $("explore-title").textContent = state.friendly
-      ? starter
-        ? "Start with a place"
-        : "Records for this place"
-      : "Find a place";
-  if ($("explore-lead"))
-    $("explore-lead").textContent = state.friendly
-      ? starter
-        ? "Choose a short path, then open pins on the map. Records without coordinates stay in the side list."
-        : "Pins show mapped records. The side list also keeps matching records that have no map location."
-      : "Search a state, a project, or a crop. A record is drawn on the map when the source supplied a location.";
-  if ($("explore-tasks")) $("explore-tasks").hidden = starter;
-  if ($("explore-more")) $("explore-more").hidden = starter;
-  if ($("explore-q")?.closest("label"))
-    $("explore-q").closest("label").hidden = false;
   $("explore-tasks").innerHTML = EXPLORE_TASKS.filter((t) =>
     t.layers.some(byKey),
   )
@@ -852,7 +749,7 @@ function paintExploreChrome() {
     .join("");
   const active = [...state.explore.active];
   const reading = $("explore-reading");
-  if (active.length > 1 && !starter) {
+  if (active.length > 1) {
     reading.hidden = false;
     reading.innerHTML = active
       .map((key) => {
@@ -1000,10 +897,9 @@ function paintSearch(page) {
         page.total.toLocaleString("en-IN") +
         "</span>"
       : "") +
-    "</p>" +
-    (state.friendly
-      ? splitListHtml(page.items)
-      : '<div class="inspire-list">' + body + "</div>") +
+    '</p><div class="inspire-list">' +
+    body +
+    "</div>" +
     (hit ? detailHtml(hit) : "");
 }
 function paintLayer(key, facet, page) {
@@ -1023,10 +919,8 @@ function paintLayer(key, facet, page) {
   const states = facet.facets?.states || [];
   const picked = state.explore.listState;
   if (states.length) state.explore.stateChoices = states;
-  const preferRecords =
-    state.friendly && Number(count.records || 0) <= 60;
   let body = "";
-  if (states.length > 1 && count.records > 18 && !preferRecords) {
+  if (states.length > 1 && count.records > 18) {
     body = states
       .map((name) => {
         const on = stateKey(name) === stateKey(picked);
@@ -1044,32 +938,20 @@ function paintLayer(key, facet, page) {
       })
       .join("");
   }
-  const listingStates =
-    states.length > 1 && count.records > 18 && !picked && !preferRecords;
-  let listHtml = "";
-  if (listingStates) {
-    listHtml = '<div class="inspire-list">' + body + "</div>";
-  } else {
-    const back =
-      picked
-        ? '<p><button type="button" class="quiet" data-explore="state:">All states</button></p>'
-        : "";
-    const more =
-      page.total > page.items.length
-        ? '<p class="small muted">Showing ' +
-          page.items.length.toLocaleString("en-IN") +
-          " of " +
-          page.total.toLocaleString("en-IN") +
-          ".</p>"
-        : "";
-    listHtml = state.friendly
-      ? back + splitListHtml(page.items) + more
-      : '<div class="inspire-list">' +
-        back +
-        (page.items.map(rowButton).join("") ||
-          '<p class="inspire-empty">No record matches this list.</p>') +
-        more +
-        "</div>";
+  if (picked || !(states.length > 1 && count.records > 18)) {
+    if (picked)
+      body +=
+        '<p><button type="button" class="quiet" data-explore="state:">All states</button></p>';
+    body +=
+      page.items.map(rowButton).join("") ||
+      '<p class="inspire-empty">No record matches this list.</p>';
+    if (page.total > page.items.length)
+      body +=
+        '<p class="small muted">Showing ' +
+        page.items.length.toLocaleString("en-IN") +
+        " of " +
+        page.total.toLocaleString("en-IN") +
+        ".</p>";
   }
   const hit = page.items.find((row) => row.id === state.explore.focus);
   $("explore-dynamic").innerHTML =
@@ -1081,8 +963,9 @@ function paintLayer(key, facet, page) {
     located +
     '</p><p class="small muted">' +
     e(dataset?.note || "") +
-    "</p>" +
-    listHtml +
+    '</p><div class="inspire-list">' +
+    body +
+    "</div>" +
     (hit ? detailHtml(hit) : "");
 }
 async function refreshExplore() {
@@ -1092,20 +975,12 @@ async function refreshExplore() {
   const q = state.explore.q.trim();
   const box = $("explore-dynamic");
   const stateName = state.explore.listState || filters.state;
-  if (shouldShowStarter()) {
-    paintStarter();
-    return;
-  }
-  if ($("atlas-starter")) {
-    $("atlas-starter").hidden = true;
-    $("atlas-starter").innerHTML = "";
-  }
   if (
     state.explore.showAllState &&
     (stateName || filters.district) &&
     q.length < 2
   ) {
-    box.innerHTML = loadingHtml();
+    box.innerHTML = '<p class="inspire-empty">Loading the source records…</p>';
     try {
       await paintAllForState(stateName, generation);
     } catch (error) {
@@ -1123,7 +998,7 @@ async function refreshExplore() {
       '<p class="inspire-empty">Choose a task, or open More layers.</p>';
     return;
   }
-  box.innerHTML = loadingHtml();
+  box.innerHTML = '<p class="inspire-empty">Loading the source records…</p>';
   const shared = { district: filters.district, year: filters.year };
   try {
     if (q.length >= 2) {
@@ -1198,7 +1073,7 @@ async function paintAllForState(name, generation) {
     '<p><button type="button" class="quiet" data-explore="state:">All areas</button></p>';
   counts.forEach((row, index) => {
     const dataset = state.summary.datasets.find((item) => item.key === row.dataset_key);
-    const shown = pages[index].items.slice(0, 8);
+    const shown = pages[index].items.slice(0, 6);
     body +=
       '<p class="small muted">' +
       e(dataset?.title || row.dataset_key) +
@@ -1207,9 +1082,7 @@ async function paintAllForState(name, generation) {
       " records · " +
       row.mapped.toLocaleString("en-IN") +
       " on the map</p>" +
-      (state.friendly
-        ? splitListHtml(shown)
-        : shown.map(rowButton).join("")) +
+      shown.map(rowButton).join("") +
       (row.records > shown.length
         ? '<p class="small muted">' +
           (row.records - shown.length).toLocaleString("en-IN") +
@@ -1224,13 +1097,7 @@ async function paintAllForState(name, generation) {
     total.toLocaleString("en-IN") +
     " records · " +
     mapped.toLocaleString("en-IN") +
-    " on the map" +
-    (state.friendly && total > mapped
-      ? " · " +
-        (total - mapped).toLocaleString("en-IN") +
-        " listed without a pin"
-      : "") +
-    '</p><div class="inspire-list">' +
+    " on the map</p><div class=\"inspire-list\">" +
     (body || '<p class="inspire-empty">No records for this state.</p>') +
     "</div>" +
     (hit ? detailHtml(hit) : "");
@@ -1266,34 +1133,17 @@ async function load() {
       : summary.mapped.toLocaleString("en-IN") + " mapped records";
     syncFacets();
     drawMap();
-    document.body.classList.add("is-ready");
     setTimeout(() => {
       map.invalidateSize();
       if (!filters.state && !filters.district && !filters.q && !state.pin)
         fitIndiaReference();
     }, 0);
     refreshExplore();
-    const unmapped = Math.max(0, summary.total - summary.mapped);
-    $("status").textContent = state.friendly
-      ? summary.mapped.toLocaleString("en-IN") +
-        " on the map" +
-        (unmapped
-          ? " · " + unmapped.toLocaleString("en-IN") + " listed without a location"
-          : "")
-      : summary.total.toLocaleString() +
-        " matching records · " +
-        summary.mapped.toLocaleString() +
-        " mapped";
-    if (state.friendly) {
-      const params = new URLSearchParams();
-      for (const key of ["state", "district", "q", "dataset"])
-        if (filters[key]) params.set(key, filters[key]);
-      const next =
-        location.pathname +
-        (params.toString() ? "?" + params : "") +
-        location.hash;
-      history.replaceState(null, "", next);
-    }
+    $("status").textContent =
+      summary.total.toLocaleString() +
+      " matching records · " +
+      summary.mapped.toLocaleString() +
+      " mapped";
     await render(generation);
   } catch (error) {
     if (generation !== state.request) return;
@@ -1656,7 +1506,6 @@ function selectView(view) {
   history.replaceState(null, "", "#" + view);
   $("filter-drawer").hidden = true;
   if ($("explore-shell")) $("explore-shell").hidden = view !== "home";
-  if (content) content.hidden = view === "home";
   map.invalidateSize();
   load();
 }
@@ -1691,59 +1540,18 @@ function clearDetailMap() {
   detailMap.remove();
   detailMap = null;
 }
-const PLAIN_LABELS = {
-  crops: "Crops",
-  crop: "Crop",
-  crop_types: "Crops",
-  programme: "Programme",
-  program: "Programme",
-  capacity: "Capacity",
-  year: "Year",
-  season: "Season",
-  status: "Status",
-  general_condition: "Condition",
-  legal_form: "Organisation",
-  facility_type: "Kind of place",
-  reg_no: "Registration",
-  reg_date: "Registered",
-  contact: "Contact",
-  phone: "Phone",
-  mobile: "Phone",
-  code: "Code",
-  commodity: "Commodity",
-  animal_type: "Animals",
-};
-function plainLabel(key) {
-  const raw = String(key || "");
-  return PLAIN_LABELS[raw.toLowerCase()] || label(raw);
-}
-function isContactKey(key) {
-  return /phone|mobile|contact|tel/i.test(String(key));
-}
 function detailRows(entries) {
   return entries
     .filter(([, v]) => v !== "" && v !== null && v !== undefined)
-    .map(([key, item]) => {
-      const shown =
-        item && typeof item === "object" && item.html
-          ? item.html
-          : e(value(item));
-      return (
+    .map(
+      ([key, item]) =>
         '<div class="detail-row"><span>' +
-        e(state.friendly ? plainLabel(key) : label(key)) +
+        e(label(key)) +
         "</span><strong>" +
-        shown +
-        "</strong></div>"
-      );
-    })
+        e(value(item)) +
+        "</strong></div>",
+    )
     .join("");
-}
-function contactHtml(item) {
-  return (
-    '<button type="button" class="quiet reveal-phone" data-phone="' +
-    e(String(item)) +
-    '">Show contact</button>'
-  );
 }
 function mountDetailMap(lat, lng, key) {
   const node = $("detail-map");
@@ -1801,43 +1609,9 @@ async function openRecord(id) {
       return true;
     });
     const place = [row.district, row.state].filter(Boolean).join(", ");
-    const photoAlt = "Typical picture of this kind of place";
+    const photoAlt = row.dataset_key === "agrivoltaics" ? "Agrivoltaic field" : "Agricultural place";
     const status =
       raw.status || raw.Status || raw.STATUS || raw.general_condition || "";
-    state.lastRecordId = row.id;
-    const leadOrder = [
-      "crops",
-      "crop",
-      "crop_types",
-      "programme",
-      "program",
-      "capacity",
-      "year",
-      "season",
-      "commodity",
-      "animal_type",
-    ];
-    const rank = (key) => {
-      const index = leadOrder.indexOf(String(key).toLowerCase());
-      return index === -1 ? 50 : index;
-    };
-    const visible = state.friendly
-      ? facts
-          .filter(([key]) => !/reg_no|registration|source|code|legal_form|facility_type/i.test(key))
-          .sort((a, b) => rank(a[0]) - rank(b[0]))
-      : facts;
-    const more = state.friendly
-      ? facts.filter(([key]) => /reg_no|registration|source|code|legal_form|facility_type/i.test(key))
-      : [];
-    const rowsFor = (entries) =>
-      entries.map(([key, item]) => [
-        key,
-        state.friendly && isContactKey(key) ? { html: contactHtml(item) } : item,
-      ]);
-    const roadNote =
-      state.friendly && row.dataset_key === "irrigation-typology"
-        ? '<p class="detail-note">This row is road length from the source file, not an irrigation site.</p>'
-        : "";
     $("record-content").innerHTML =
       '<article class="detail-sheet"><div class="detail-top"><img class="detail-photo" src="' +
       pinPhoto(row) +
@@ -1849,9 +1623,6 @@ async function openRecord(id) {
       e(row.name) +
       "</h1>" +
       (place ? '<p class="detail-place">' + e(place) + "</p>" : "") +
-      (state.friendly
-        ? '<p class="detail-caption">Typical picture, not a photo of this exact place.</p>'
-        : "") +
       (status
         ? '<p class="detail-status">' + e(value(status)) + "</p>"
         : "") +
@@ -1860,23 +1631,15 @@ async function openRecord(id) {
       '" ' +
       (state.selected.has(row.id) ? "checked" : "") +
       "> Compare</label></div></div>" +
-      roadNote +
-      (visible.length
+      (facts.length
         ? '<section class="detail-section"><div class="detail-rows">' +
-          detailRows(rowsFor(state.friendly ? visible.slice(0, 4) : visible.slice(0, 8))) +
+          detailRows(facts.slice(0, 8)) +
           "</div></section>"
         : "") +
-      (more.length
-        ? '<details class="detail-more"><summary>More details</summary><div class="detail-rows">' +
-          detailRows(rowsFor(more)) +
-          "</div></details>"
-        : "") +
-      (state.friendly
-        ? ""
-        : (row.quality_notes || [])
-            .slice(0, 2)
-            .map((note) => '<p class="warning detail-note">' + e(note) + "</p>")
-            .join("")) +
+      (row.quality_notes || [])
+        .slice(0, 2)
+        .map((note) => '<p class="warning detail-note">' + e(note) + "</p>")
+        .join("") +
       (row.latitude !== null
         ? '<div id="detail-map" aria-label="Map of this record"></div><div id="nearby-content"></div>'
         : '<p class="detail-note">Map location not supplied.</p>');
@@ -1962,7 +1725,6 @@ $("explore-q").addEventListener("input", () => {
   state.explore.q = $("explore-q").value;
   $("query").value = state.explore.q;
   state.explore.listState = "";
-  if (state.explore.q.trim().length >= 2) finishStarter();
   clearTimeout(state.explore.timer);
   state.explore.timer = setTimeout(() => refreshExplore(), 250);
 });
@@ -1983,7 +1745,6 @@ for (const key of [
       filters.unit = "";
     }
     if (key === "state") {
-      finishStarter();
       state.explore.areaPick += 1;
       filters.district = "";
       state.explore.listState = $(key).value;
@@ -1992,7 +1753,6 @@ for (const key of [
       if ($(key).value) state.hiddenLayers.clear();
     }
     if (key === "district") {
-      finishStarter();
       state.explore.areaPick += 1;
       state.explore.listState = filters.state;
       state.explore.showAllState = Boolean($(key).value || filters.state);
@@ -2116,46 +1876,6 @@ document.addEventListener("click", async (event) => {
       }
       return;
     }
-    if (b.dataset.start) {
-      const keys = new Set((state.summary?.datasets || []).map((d) => d.key));
-      if (b.dataset.start === "state") {
-        const grid = $("atlas-state-grid");
-        if (grid) grid.hidden = !grid.hidden;
-        return;
-      }
-      if (b.dataset.start === "sites") {
-        finishStarter();
-        state.explore.task = "crop";
-        state.explore.active = new Set(
-          ["agrivoltaics"].filter((key) => keys.has(key)),
-        );
-        state.explore.reading = state.explore.active.has("agrivoltaics")
-          ? "agrivoltaics"
-          : [...state.explore.active][0] || "";
-        state.explore.listState = "";
-        state.explore.focus = "";
-        filters.dataset = state.explore.reading;
-        if ($("dataset")) $("dataset").value = filters.dataset;
-        state.hiddenLayers = new Set(
-          [...keys].filter((key) => key !== "agrivoltaics"),
-        );
-        state.offset = 0;
-        state.fit = true;
-        await load();
-        return;
-      }
-      if (b.dataset.start === "browse") {
-        finishStarter();
-        const first = keys.has("agrivoltaics")
-          ? "agrivoltaics"
-          : [...keys][0] || "";
-        state.explore.task = first === "agrivoltaics" ? "crop" : "";
-        state.explore.active = new Set(first ? [first] : []);
-        state.explore.reading = first;
-        await refreshExplore();
-        return;
-      }
-    }
     if (b.dataset.explore != null) {
       const raw = b.dataset.explore;
       const cut = raw.indexOf(":");
@@ -2163,7 +1883,6 @@ document.addEventListener("click", async (event) => {
       const picked = decodeURIComponent(cut < 0 ? "" : raw.slice(cut + 1));
       const keys = new Set((state.summary?.datasets || []).map((d) => d.key));
       if (kind === "task") {
-        finishStarter();
         const task = EXPLORE_TASKS.find((t) => t.id === picked);
         if (!task) return;
         state.explore.task = task.id;
@@ -2174,7 +1893,6 @@ document.addEventListener("click", async (event) => {
         state.explore.listState = "";
         state.explore.focus = "";
       } else if (kind === "layer") {
-        finishStarter();
         state.explore.task = "";
         if (state.explore.active.has(picked)) state.explore.active.delete(picked);
         else state.explore.active.add(picked);
@@ -2187,7 +1905,6 @@ document.addEventListener("click", async (event) => {
         state.explore.listState = "";
         state.explore.focus = "";
       } else if (kind === "state") {
-        finishStarter();
         const pick = ++state.explore.areaPick;
         state.explore.focus = "";
         state.explore.listState = picked;
@@ -2321,26 +2038,6 @@ document.addEventListener("submit", async (event) => {
     showError(error);
   }
 });
-const startParams = new URLSearchParams(location.search);
-for (const key of ["state", "district", "q", "dataset"]) {
-  const valueFromLink = startParams.get(key);
-  if (valueFromLink) filters[key] = valueFromLink;
-}
-if (filters.q && $("query")) $("query").value = filters.q;
-function loadingHtml() {
-  return (
-    '<div class="atlas-loading" aria-hidden="true"><span></span><span></span><span></span></div>' +
-    '<p class="inspire-empty">Loading source records…</p>'
-  );
-}
-function applyLayout() {
-  document.body.classList.add("atlas-modern");
-  document.body.classList.toggle("atlas-friendly", state.friendly);
-  const button = $("layout-toggle");
-  if (button)
-    button.textContent = state.friendly ? "Use original layout" : "Try simpler layout";
-}
-applyLayout();
 const initial = location.hash.slice(1);
 if (
   [...$("tabs").querySelectorAll("[data-view]")].some(
@@ -2363,7 +2060,6 @@ document.querySelectorAll("#tabs button").forEach((b) => {
   if (on) revealTab(b);
 });
 if ($("explore-shell")) $("explore-shell").hidden = state.view !== "home";
-if (content) content.hidden = state.view === "home";
 load();
 
 function toggleFilters(open) {
@@ -2373,47 +2069,6 @@ function toggleFilters(open) {
 }
 $("choose-location").onclick = () => toggleFilters(true);
 $("change-location").onclick = () => toggleFilters(true);
-$("layout-toggle").onclick = () => {
-  state.friendly = !state.friendly;
-  localStorage.setItem("atlas-layout", state.friendly ? "friendly" : "original");
-  if (state.friendly) {
-    state.starterDone = false;
-    localStorage.removeItem("atlas-starter");
-    state.explore.ready = false;
-  } else {
-    finishStarter();
-    state.explore.ready = false;
-  }
-  applyLayout();
-  if (state.summary) load();
-  if (state.lastRecordId && $("record-dialog").open) openRecord(state.lastRecordId);
-};
-$("share-place").onclick = async () => {
-  const params = new URLSearchParams();
-  for (const key of ["state", "district", "q", "dataset"])
-    if (filters[key]) params.set(key, filters[key]);
-  const link =
-    location.origin +
-    location.pathname +
-    (params.toString() ? "?" + params : "") +
-    location.hash;
-  try {
-    await navigator.clipboard.writeText(link);
-    $("share-place").textContent = "Link copied";
-  } catch {
-    $("share-place").textContent = "Copy from the address bar";
-  }
-  setTimeout(() => {
-    if ($("share-place")) $("share-place").textContent = "Copy link";
-  }, 1600);
-};
-document.addEventListener("click", (event) => {
-  const phone = event.target.closest(".reveal-phone");
-  if (!phone) return;
-  event.preventDefault();
-  event.stopPropagation();
-  phone.replaceWith(document.createTextNode(phone.dataset.phone || ""));
-});
 $("close-filters").onclick = () => {
   toggleFilters(false);
   if (filters.state && state.view === "home") selectView("district");

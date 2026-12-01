@@ -12,14 +12,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Sora:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/portal/vendor/leaflet.css" />
     <link rel="stylesheet" href="/portal/dashboard.css" />
     <link rel="stylesheet" href="/portal/field-atlas.css" />
   </head>
-  <body class="field-workbench atlas-modern">
+  <body class="field-workbench">
     <header class="site-header" id="siteHeader">
       <a class="brand" href="/portal/index.html"
         ><img
@@ -102,8 +102,6 @@
       <span class="context-dot"></span>
       <span id="context-label">All of India</span>
       <button class="quiet" id="change-location">Change location</button>
-      <button class="quiet" id="layout-toggle" type="button">Use original layout</button>
-      <button class="quiet" id="share-place" type="button">Copy link</button>
     </div>
     <main id="workspace">
       <section id="map-shell" aria-label="Interactive location map">
@@ -127,12 +125,11 @@
       <section id="panel">
         <section id="explore-shell" aria-label="Map">
           <div class="inspire">
-            <h2 id="explore-title">Find a place</h2>
-            <p class="inspire-lead" id="explore-lead">
+            <h2>Find a place</h2>
+            <p class="inspire-lead">
               Search a state, a project, or a crop. A record is drawn on the
               map when the source supplied a location.
             </p>
-            <div id="atlas-starter" class="atlas-starter" hidden></div>
             <label class="inspire-search"
               ><input
                 id="explore-q"
