@@ -25,6 +25,7 @@ const state = {
   pin: null,
   fit: true,
   friendly: localStorage.getItem("atlas-layout") !== "original",
+  starterDone: localStorage.getItem("atlas-starter") === "done",
   lastRecordId: "",
   explore: {
     q: "",
@@ -698,9 +699,14 @@ function ensureExplore() {
   const keys = (state.summary?.datasets || []).map((d) => d.key);
   if (!state.explore.ready) {
     const first = keys.includes("agrivoltaics") ? "agrivoltaics" : keys[0] || "";
-    state.explore.active = new Set(first ? [first] : []);
-    state.explore.reading = first;
-    state.explore.task = first === "agrivoltaics" ? "crop" : "";
+    const waitForStarter = state.friendly && !state.starterDone;
+    state.explore.active = new Set(waitForStarter ? [] : first ? [first] : []);
+    state.explore.reading = waitForStarter ? "" : first;
+    state.explore.task = waitForStarter
+      ? ""
+      : first === "agrivoltaics"
+        ? "crop"
+        : "";
     state.explore.ready = true;
   }
   for (const key of [...state.explore.active])
@@ -708,10 +714,105 @@ function ensureExplore() {
   if (state.explore.reading && !keys.includes(state.explore.reading))
     state.explore.reading = [...state.explore.active][0] || "";
 }
+function shouldShowStarter() {
+  return (
+    state.friendly &&
+    !state.starterDone &&
+    !filters.state &&
+    !filters.district &&
+    !filters.q &&
+    state.explore.q.trim().length < 2 &&
+    !state.explore.task
+  );
+}
+function finishStarter() {
+  state.starterDone = true;
+  localStorage.setItem("atlas-starter", "done");
+  const box = $("atlas-starter");
+  if (box) {
+    box.hidden = true;
+    box.innerHTML = "";
+  }
+}
+function paintStarter() {
+  const box = $("atlas-starter");
+  if (!box || !state.summary) return;
+  const states = (state.summary.facets?.states || []).slice(0, 12);
+  box.hidden = false;
+  box.innerHTML =
+    '<p class="atlas-starter-kicker">Start here</p>' +
+    "<h3>Where do you want to look?</h3>" +
+    '<p>Pick one path. You can change place or layer any time.</p>' +
+    '<div class="atlas-starter-actions">' +
+    '<button type="button" data-start="sites">Find agrivoltaic sites</button>' +
+    '<button type="button" class="quiet" data-start="state">Choose a state</button>' +
+    '<button type="button" class="quiet" data-start="browse">Browse the whole map</button>' +
+    "</div>" +
+    (states.length
+      ? '<div class="atlas-state-grid" id="atlas-state-grid" hidden>' +
+        states
+          .map(
+            (name) =>
+              '<button type="button" data-explore="state:' +
+              encodeURIComponent(name) +
+              '">' +
+              e(name) +
+              "</button>",
+          )
+          .join("") +
+        "</div>"
+      : "");
+  $("explore-dynamic").innerHTML = "";
+}
+function splitListHtml(items) {
+  const located = items.filter(
+    (row) => row.latitude !== null && row.latitude !== undefined,
+  );
+  const missing = items.filter(
+    (row) => row.latitude === null || row.latitude === undefined,
+  );
+  if (!state.friendly)
+    return '<div class="inspire-list">' + items.map(rowButton).join("") + "</div>";
+  return (
+    '<div class="atlas-split">' +
+    '<section class="atlas-list-block"><h3>On the map · ' +
+    located.length.toLocaleString("en-IN") +
+    "</h3>" +
+    (located.length
+      ? located.map(rowButton).join("")
+      : '<p class="inspire-empty">No pins for this selection.</p>') +
+    "</section>" +
+    (missing.length
+      ? '<section class="atlas-list-block atlas-unmapped"><h3>Also listed · no pin · ' +
+        missing.length.toLocaleString("en-IN") +
+        '</h3><p class="atlas-unmapped-note">These records match the place, but the source did not supply coordinates.</p>' +
+        missing.map(rowButton).join("") +
+        "</section>"
+      : "") +
+    "</div>"
+  );
+}
 function paintExploreChrome() {
   ensureExplore();
   const datasets = state.summary?.datasets || [];
   const byKey = (key) => datasets.find((d) => d.key === key);
+  const starter = shouldShowStarter();
+  if ($("explore-title"))
+    $("explore-title").textContent = state.friendly
+      ? starter
+        ? "Start with a place"
+        : "Records for this place"
+      : "Find a place";
+  if ($("explore-lead"))
+    $("explore-lead").textContent = state.friendly
+      ? starter
+        ? "Choose a short path, then open pins on the map. Records without coordinates stay in the side list."
+        : "Pins show mapped records. The side list also keeps matching records that have no map location."
+      : "Search a state, a project, or a crop. A record is drawn on the map when the source supplied a location.";
+  if ($("explore-tasks")) $("explore-tasks").hidden = starter;
+  if ($("explore-more")) $("explore-more").hidden = starter;
+  if ($("explore-q")?.closest("label"))
+    $("explore-q").closest("label").hidden = false;
   $("explore-tasks").innerHTML = EXPLORE_TASKS.filter((t) =>
     t.layers.some(byKey),
   )
@@ -751,7 +852,7 @@ function paintExploreChrome() {
     .join("");
   const active = [...state.explore.active];
   const reading = $("explore-reading");
-  if (active.length > 1) {
+  if (active.length > 1 && !starter) {
     reading.hidden = false;
     reading.innerHTML = active
       .map((key) => {
@@ -899,9 +1000,10 @@ function paintSearch(page) {
         page.total.toLocaleString("en-IN") +
         "</span>"
       : "") +
-    '</p><div class="inspire-list">' +
-    body +
-    "</div>" +
+    "</p>" +
+    (state.friendly
+      ? splitListHtml(page.items)
+      : '<div class="inspire-list">' + body + "</div>") +
     (hit ? detailHtml(hit) : "");
 }
 function paintLayer(key, facet, page) {
@@ -921,8 +1023,10 @@ function paintLayer(key, facet, page) {
   const states = facet.facets?.states || [];
   const picked = state.explore.listState;
   if (states.length) state.explore.stateChoices = states;
+  const preferRecords =
+    state.friendly && Number(count.records || 0) <= 60;
   let body = "";
-  if (states.length > 1 && count.records > 18) {
+  if (states.length > 1 && count.records > 18 && !preferRecords) {
     body = states
       .map((name) => {
         const on = stateKey(name) === stateKey(picked);
@@ -940,20 +1044,32 @@ function paintLayer(key, facet, page) {
       })
       .join("");
   }
-  if (picked || !(states.length > 1 && count.records > 18)) {
-    if (picked)
-      body +=
-        '<p><button type="button" class="quiet" data-explore="state:">All states</button></p>';
-    body +=
-      page.items.map(rowButton).join("") ||
-      '<p class="inspire-empty">No record matches this list.</p>';
-    if (page.total > page.items.length)
-      body +=
-        '<p class="small muted">Showing ' +
-        page.items.length.toLocaleString("en-IN") +
-        " of " +
-        page.total.toLocaleString("en-IN") +
-        ".</p>";
+  const listingStates =
+    states.length > 1 && count.records > 18 && !picked && !preferRecords;
+  let listHtml = "";
+  if (listingStates) {
+    listHtml = '<div class="inspire-list">' + body + "</div>";
+  } else {
+    const back =
+      picked
+        ? '<p><button type="button" class="quiet" data-explore="state:">All states</button></p>'
+        : "";
+    const more =
+      page.total > page.items.length
+        ? '<p class="small muted">Showing ' +
+          page.items.length.toLocaleString("en-IN") +
+          " of " +
+          page.total.toLocaleString("en-IN") +
+          ".</p>"
+        : "";
+    listHtml = state.friendly
+      ? back + splitListHtml(page.items) + more
+      : '<div class="inspire-list">' +
+        back +
+        (page.items.map(rowButton).join("") ||
+          '<p class="inspire-empty">No record matches this list.</p>') +
+        more +
+        "</div>";
   }
   const hit = page.items.find((row) => row.id === state.explore.focus);
   $("explore-dynamic").innerHTML =
@@ -965,9 +1081,8 @@ function paintLayer(key, facet, page) {
     located +
     '</p><p class="small muted">' +
     e(dataset?.note || "") +
-    '</p><div class="inspire-list">' +
-    body +
-    "</div>" +
+    "</p>" +
+    listHtml +
     (hit ? detailHtml(hit) : "");
 }
 async function refreshExplore() {
@@ -977,6 +1092,14 @@ async function refreshExplore() {
   const q = state.explore.q.trim();
   const box = $("explore-dynamic");
   const stateName = state.explore.listState || filters.state;
+  if (shouldShowStarter()) {
+    paintStarter();
+    return;
+  }
+  if ($("atlas-starter")) {
+    $("atlas-starter").hidden = true;
+    $("atlas-starter").innerHTML = "";
+  }
   if (
     state.explore.showAllState &&
     (stateName || filters.district) &&
@@ -1075,7 +1198,7 @@ async function paintAllForState(name, generation) {
     '<p><button type="button" class="quiet" data-explore="state:">All areas</button></p>';
   counts.forEach((row, index) => {
     const dataset = state.summary.datasets.find((item) => item.key === row.dataset_key);
-    const shown = pages[index].items.slice(0, 6);
+    const shown = pages[index].items.slice(0, 8);
     body +=
       '<p class="small muted">' +
       e(dataset?.title || row.dataset_key) +
@@ -1084,7 +1207,9 @@ async function paintAllForState(name, generation) {
       " records · " +
       row.mapped.toLocaleString("en-IN") +
       " on the map</p>" +
-      shown.map(rowButton).join("") +
+      (state.friendly
+        ? splitListHtml(shown)
+        : shown.map(rowButton).join("")) +
       (row.records > shown.length
         ? '<p class="small muted">' +
           (row.records - shown.length).toLocaleString("en-IN") +
@@ -1099,7 +1224,13 @@ async function paintAllForState(name, generation) {
     total.toLocaleString("en-IN") +
     " records · " +
     mapped.toLocaleString("en-IN") +
-    " on the map</p><div class=\"inspire-list\">" +
+    " on the map" +
+    (state.friendly && total > mapped
+      ? " · " +
+        (total - mapped).toLocaleString("en-IN") +
+        " listed without a pin"
+      : "") +
+    '</p><div class="inspire-list">' +
     (body || '<p class="inspire-empty">No records for this state.</p>') +
     "</div>" +
     (hit ? detailHtml(hit) : "");
@@ -1829,6 +1960,7 @@ $("explore-q").addEventListener("input", () => {
   state.explore.q = $("explore-q").value;
   $("query").value = state.explore.q;
   state.explore.listState = "";
+  if (state.explore.q.trim().length >= 2) finishStarter();
   clearTimeout(state.explore.timer);
   state.explore.timer = setTimeout(() => refreshExplore(), 250);
 });
@@ -1849,6 +1981,7 @@ for (const key of [
       filters.unit = "";
     }
     if (key === "state") {
+      finishStarter();
       state.explore.areaPick += 1;
       filters.district = "";
       state.explore.listState = $(key).value;
@@ -1857,6 +1990,7 @@ for (const key of [
       if ($(key).value) state.hiddenLayers.clear();
     }
     if (key === "district") {
+      finishStarter();
       state.explore.areaPick += 1;
       state.explore.listState = filters.state;
       state.explore.showAllState = Boolean($(key).value || filters.state);
@@ -1980,6 +2114,43 @@ document.addEventListener("click", async (event) => {
       }
       return;
     }
+    if (b.dataset.start) {
+      const keys = new Set((state.summary?.datasets || []).map((d) => d.key));
+      if (b.dataset.start === "state") {
+        const grid = $("atlas-state-grid");
+        if (grid) grid.hidden = !grid.hidden;
+        return;
+      }
+      if (b.dataset.start === "sites") {
+        finishStarter();
+        state.explore.task = "crop";
+        state.explore.active = new Set(
+          ["agrivoltaics"].filter((key) => keys.has(key)),
+        );
+        state.explore.reading = state.explore.active.has("agrivoltaics")
+          ? "agrivoltaics"
+          : [...state.explore.active][0] || "";
+        state.explore.listState = "";
+        state.explore.focus = "";
+        filters.dataset = state.explore.reading;
+        if ($("dataset")) $("dataset").value = filters.dataset;
+        state.offset = 0;
+        state.fit = true;
+        await load();
+        return;
+      }
+      if (b.dataset.start === "browse") {
+        finishStarter();
+        const first = keys.has("agrivoltaics")
+          ? "agrivoltaics"
+          : [...keys][0] || "";
+        state.explore.task = first === "agrivoltaics" ? "crop" : "";
+        state.explore.active = new Set(first ? [first] : []);
+        state.explore.reading = first;
+        await refreshExplore();
+        return;
+      }
+    }
     if (b.dataset.explore != null) {
       const raw = b.dataset.explore;
       const cut = raw.indexOf(":");
@@ -1987,6 +2158,7 @@ document.addEventListener("click", async (event) => {
       const picked = decodeURIComponent(cut < 0 ? "" : raw.slice(cut + 1));
       const keys = new Set((state.summary?.datasets || []).map((d) => d.key));
       if (kind === "task") {
+        finishStarter();
         const task = EXPLORE_TASKS.find((t) => t.id === picked);
         if (!task) return;
         state.explore.task = task.id;
@@ -1997,6 +2169,7 @@ document.addEventListener("click", async (event) => {
         state.explore.listState = "";
         state.explore.focus = "";
       } else if (kind === "layer") {
+        finishStarter();
         state.explore.task = "";
         if (state.explore.active.has(picked)) state.explore.active.delete(picked);
         else state.explore.active.add(picked);
@@ -2009,6 +2182,7 @@ document.addEventListener("click", async (event) => {
         state.explore.listState = "";
         state.explore.focus = "";
       } else if (kind === "state") {
+        finishStarter();
         const pick = ++state.explore.areaPick;
         state.explore.focus = "";
         state.explore.listState = picked;
@@ -2189,6 +2363,14 @@ $("change-location").onclick = () => toggleFilters(true);
 $("layout-toggle").onclick = () => {
   state.friendly = !state.friendly;
   localStorage.setItem("atlas-layout", state.friendly ? "friendly" : "original");
+  if (state.friendly) {
+    state.starterDone = false;
+    localStorage.removeItem("atlas-starter");
+    state.explore.ready = false;
+  } else {
+    finishStarter();
+    state.explore.ready = false;
+  }
   applyLayout();
   if (state.summary) load();
   if (state.lastRecordId && $("record-dialog").open) openRecord(state.lastRecordId);
