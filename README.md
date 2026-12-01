@@ -26,6 +26,18 @@ Open **http://localhost:3000/portal/index.html** (or the site root) for WP1. Pub
 
 See [START_HERE.md](START_HERE.md) for Windows setup, [docs/WP1_FULLSTACK.md](docs/WP1_FULLSTACK.md) for data flow and endpoints, and [docs/DEPLOYMENT_WP1.md](docs/DEPLOYMENT_WP1.md) for Render/Vercel deployment.
 
+## Cursor MCP: CodeRabbit + Mobbin
+
+This repo includes `.cursor/mcp.json` for:
+
+| Server | URL | Use |
+| --- | --- | --- |
+| `coderabbit` | `https://mcp.coderabbit.ai/` | Pull-request reviews, review status, CodeRabbit tasks |
+| `coderabbit-docs` | `https://docs.coderabbit.ai/mcp` | CodeRabbit docs search |
+| `mobbin` | `https://api.mobbin.com/mcp` | Real-world UI screen references |
+
+In Cursor: open **Customize → MCP**, enable the servers, then **Authenticate** each one in the browser. Mobbin requires a Pro/Team/Enterprise plan. For CodeRabbit PR tools, connect a GitHub Cloud organization and approve the review scopes on the consent screen.
+
 ## Source collections
 
 | Collection | Source rows |

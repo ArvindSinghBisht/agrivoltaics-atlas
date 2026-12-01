@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "coderabbit": {
+      "type": "streamable-http",
+      "url": "https://mcp.coderabbit.ai/"
+    },
+    "coderabbit-docs": {
+      "type": "streamable-http",
+      "url": "https://docs.coderabbit.ai/mcp"
+    },
+    "mobbin": {
+      "type": "streamable-http",
+      "url": "https://api.mobbin.com/mcp"
+    }
+  }
+}

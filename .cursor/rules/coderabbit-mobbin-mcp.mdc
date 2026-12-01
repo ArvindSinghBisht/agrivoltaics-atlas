@@ -1,0 +1,29 @@
+---
+description: Use CodeRabbit and Mobbin MCP tools when reviewing PRs or designing UI
+globs:
+alwaysApply: true
+---
+
+# CodeRabbit + Mobbin MCP
+
+This project wires two remote MCP servers in `.cursor/mcp.json`:
+
+- **coderabbit** (`https://mcp.coderabbit.ai/`) — PR reviews, review status, CodeRabbit coding tasks
+- **coderabbit-docs** (`https://docs.coderabbit.ai/mcp`) — CodeRabbit product docs search
+- **mobbin** (`https://api.mobbin.com/mcp`) — real-world mobile/web UI references and collections
+
+## When to use CodeRabbit
+
+- Before or after opening a PR: check review status, read review comments, request a review
+- When the user asks for a CodeRabbit review, triage, security findings, or coding-task follow-up
+- Prefer CodeRabbit MCP over inventing review commentary when the server is authenticated
+
+## When to use Mobbin
+
+- UI/UX work on the Field Atlas portal, charts, or admin surfaces
+- Looking for real product patterns (maps, dashboards, filters, onboarding, empty states)
+- Prefer Mobbin screen references over generic layout guesses when the server is authenticated
+
+## Auth notes
+
+Both servers use browser OAuth. Mobbin needs a Pro/Team/Enterprise plan. CodeRabbit needs a connected organization; for full PR tools use a GitHub Cloud org and approve read/write review scopes on consent.
