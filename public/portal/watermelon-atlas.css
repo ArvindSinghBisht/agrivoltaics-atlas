@@ -153,13 +153,16 @@
 .watermelon-atlas .iaa-check em {
   margin-left: auto;
   max-width: 48%;
-  color: var(--muted-foreground);
+  color: color-mix(in oklab, var(--foreground) 68%, transparent);
   font-family: var(--mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-style: normal;
-  font-weight: 400;
+  font-weight: 500;
   line-height: 1.35;
   text-align: right;
+}
+.watermelon-atlas.dark .iaa-check em {
+  color: color-mix(in oklab, var(--foreground) 78%, transparent);
 }
 .watermelon-atlas .iaa-check .box {
   width: 1rem;
@@ -280,16 +283,24 @@
   height: 100%;
   padding: 0 0.65rem;
   border-right: 2px solid var(--sidebar);
-  color: var(--muted-foreground);
+  color: color-mix(in oklab, var(--foreground) 72%, transparent);
 }
 .watermelon-atlas .wm-status span:last-child {
   border-right: 0;
 }
 .watermelon-atlas .wm-status .on {
-  color: var(--primary);
+  color: color-mix(in oklab, var(--primary) 55%, black);
+  font-weight: 600;
 }
 .watermelon-atlas .wm-status .ok {
-  color: #10b981;
+  color: #059669;
+  font-weight: 600;
+}
+.watermelon-atlas.dark .wm-status .on {
+  color: var(--primary);
+}
+.watermelon-atlas.dark .wm-status .ok {
+  color: #34d399;
 }
 .watermelon-atlas .wm-status i {
   width: 0.375rem;
