@@ -1,25 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <radialGradient id="g" cx="38%" cy="32%" r="70%">
-      <stop offset="0%" stop-color="#2F9A5F"/>
-      <stop offset="62%" stop-color="#1B7A4C"/>
-      <stop offset="100%" stop-color="#145C39"/>
-    </radialGradient>
-    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#fff" stop-opacity=".16"/>
-      <stop offset="38%" stop-color="#fff" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-  <circle cx="32" cy="32" r="30" fill="url(#g)"/>
-  <circle cx="32" cy="32" r="30" fill="url(#sheen)"/>
-  <circle cx="32" cy="32" r="29.25" stroke="#fff" stroke-opacity=".12" stroke-width="1"/>
+  <circle cx="32" cy="32" r="30" fill="#1B7A4C"/>
   
-  <g fill="#fff">
-    <rect x="14" y="18" width="20" height="16" rx="2.5"/>
-    <path d="M14 26h20" stroke="#145C39" stroke-width="2" stroke-opacity=".3"/>
-    <path d="M21 18v16M27 18v16" stroke="#145C39" stroke-width="2" stroke-opacity=".3"/>
-    <rect x="21" y="34" width="6" height="8" rx="1"/>
-    <path d="M42 42V24c0-6 3.5-9 7-9 4 0 7 4 7 10v1" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round"/>
-    <circle cx="49" cy="16" r="2.4"/>
+  <g fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="16" y="18" width="32" height="24" rx="3"/>
+    <path d="M16 30h32M27 18v24M37 18v24"/>
+    <path d="M32 42v6M26 48h12"/>
   </g>
 </svg>

@@ -671,7 +671,7 @@
   color: inherit;
   font-size: 0;
   line-height: 0;
-  filter: drop-shadow(0 2px 3px rgba(18, 28, 22, 0.3));
+  filter: drop-shadow(0 1px 1.5px rgba(18, 28, 22, 0.28));
 }
 .watermelon-atlas button.atlas-pin:hover,
 .watermelon-atlas .atlas-pin:hover {
@@ -681,7 +681,7 @@
 }
 .watermelon-atlas .atlas-pin-wrap.is-hot .atlas-pin,
 .watermelon-atlas .atlas-pin-wrap.is-selected .atlas-pin {
-  filter: drop-shadow(0 3px 5px rgba(18, 28, 22, 0.34));
+  filter: drop-shadow(0 1px 2px rgba(18, 28, 22, 0.32));
 }
 .watermelon-atlas .atlas-pin img,
 .watermelon-atlas .pin-glyph-img,
@@ -705,15 +705,10 @@
   object-fit: contain;
 }
 .watermelon-atlas .iaa-cluster {
-  background:
-    radial-gradient(110% 85% at 32% 26%, color-mix(in oklab, white 20%, var(--pin, var(--primary))), transparent 52%),
-    linear-gradient(165deg, color-mix(in oklab, white 10%, var(--pin, var(--primary))), var(--pin, var(--primary)) 52%, color-mix(in oklab, black 18%, var(--pin, var(--primary))));
+  background: var(--pin, var(--primary));
   filter: none;
   border: 0;
-  box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 0.22),
-    inset 0 -1px 2px oklch(0 0 0 / 0.16),
-    0 2px 5px oklch(0 0 0 / 0.22);
+  box-shadow: 0 1px 2px oklch(0 0 0 / 0.22);
 }
 .watermelon-atlas .iaa-cluster img {
   display: none;
