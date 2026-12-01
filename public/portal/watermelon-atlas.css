@@ -692,16 +692,16 @@
   border-radius: 0 !important;
 }
 .watermelon-atlas .legend-pin {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   border: 0;
   background: transparent;
   box-shadow: none;
   overflow: visible;
 }
 .watermelon-atlas .legend-pin img {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   object-fit: contain;
 }
 .watermelon-atlas .iaa-cluster {

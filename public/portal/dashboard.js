@@ -521,20 +521,18 @@ function pinLabel(key) {
 }
 function pinImage(key, size) {
   const safe = encodeURIComponent(String(key || "agrivoltaics"));
-  // SVG stays sharp on the map; PNG kept as fallback sizes for older embeds.
-  if (size === "png32") return "/portal/icons/" + safe + "-32.png";
-  if (size === "png48") return "/portal/icons/" + safe + "-48.png";
-  return "/portal/icons/" + safe + ".svg";
+  // Original InSPIRE circular PNGs.
+  return "/portal/icons/" + safe + (size === 48 ? "-48.png" : "-32.png");
 }
 function pinGlyph(key) {
   return (
     '<img class="pin-glyph-img" src="' +
-    pinImage(key) +
-    '?v=brown-wm1" alt="" width="14" height="14" />'
+    pinImage(key, 48) +
+    '?v=inspire1" alt="" width="18" height="18" />'
   );
 }
 function pinIcon(key, selected) {
-  const size = selected ? 18 : 15;
+  const size = selected ? 36 : 28;
   return L.divIcon({
     className:
       "atlas-pin-wrap kind-" +
@@ -548,15 +546,15 @@ function pinIcon(key, selected) {
       '" aria-label="' +
       e(pinLabel(key)) +
       '"><img src="' +
-      pinImage(key) +
-      '?v=brown-wm1" alt="" width="' +
+      pinImage(key, 32) +
+      '?v=inspire1" alt="" width="' +
       size +
       '" height="' +
       size +
-      '" /></button>',
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-    popupAnchor: [0, -(size / 2) - 2],
+      '" /><span class="atlas-pin-pulse" aria-hidden="true"></span></button>',
+    iconSize: [size + 8, size + 8],
+    iconAnchor: [(size + 8) / 2, (size + 8) / 2],
+    popupAnchor: [0, -(size / 2) - 4],
   });
 }
 function pinPhoto(props) {

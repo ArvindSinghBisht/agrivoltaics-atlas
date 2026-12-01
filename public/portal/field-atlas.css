@@ -1651,8 +1651,8 @@ dialog[open] {
   transition: transform 140ms ease;
 }
 .atlas-pin img {
-  width: 15px;
-  height: 15px;
+  width: 28px;
+  height: 28px;
   display: block;
   border: 0;
   border-radius: 50%;
@@ -1673,8 +1673,8 @@ dialog[open] {
   transform: scale(1.14);
 }
 .atlas-pin-wrap.is-selected .atlas-pin img {
-  width: 18px;
-  height: 18px;
+  width: 36px;
+  height: 36px;
 }
 .iaa-cluster {
   position: relative;
@@ -1728,8 +1728,8 @@ dialog[open] {
 }
 .legend-pin img,
 .pin-glyph-img {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   display: block;
   border: 0;
   background: transparent;
