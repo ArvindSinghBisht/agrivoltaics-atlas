@@ -1,0 +1,4 @@
+Map clustering uses Supercluster, the same algorithm used by
+https://github.com/googlemaps/js-markerclusterer
+(@googlemaps/markerclusterer), rendered with the DefaultRenderer-style
+soft SVG circles adapted for Leaflet.

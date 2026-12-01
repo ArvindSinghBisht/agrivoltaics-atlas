@@ -484,12 +484,34 @@ function syncFacets() {
   options("season", s.facets.seasons, "All seasons", filters.season);
   options("unit", s.facets.units, "All units", filters.unit);
 }
-function clusterCell() {
-  const zoom = map.getZoom();
-  if (zoom < 5) return 1.8;
-  if (zoom < 6) return 0.9;
-  if (zoom < 7) return 0.4;
-  return 0;
+/* Supercluster — same engine Google’s js-markerclusterer uses
+   (https://github.com/googlemaps/js-markerclusterer). */
+function buildClusterIndexes() {
+  const byKey = new Map();
+  for (const feature of state.points) {
+    const props = feature.properties;
+    if (state.hiddenLayers.has(props.dataset_key)) continue;
+    const lat = Number(feature.geometry.coordinates[1]);
+    const lng = Number(feature.geometry.coordinates[0]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    if (!byKey.has(props.dataset_key)) byKey.set(props.dataset_key, []);
+    byKey.get(props.dataset_key).push({
+      type: "Feature",
+      geometry: feature.geometry,
+      properties: props,
+    });
+  }
+  const indexes = new Map();
+  for (const [key, feats] of byKey) {
+    const index = new Supercluster({
+      radius: 70,
+      maxZoom: 17,
+      minPoints: 2,
+    });
+    index.load(feats);
+    indexes.set(key, index);
+  }
+  return indexes;
 }
 function pinColor(key) {
   return (
@@ -526,7 +548,7 @@ function pinGlyph(key) {
   return (
     '<img class="pin-glyph-img" src="' +
     pinImage(key, 48) +
-    '?v=inspire2" alt="" width="18" height="18" />'
+    '?v=cluster1" alt="" width="18" height="18" />'
   );
 }
 function pinIcon(key, selected) {
@@ -545,7 +567,7 @@ function pinIcon(key, selected) {
       e(pinLabel(key)) +
       '"><img src="' +
       pinImage(key, 32) +
-      '?v=inspire2" alt="" width="' +
+      '?v=cluster1" alt="" width="' +
       size +
       '" height="' +
       size +
@@ -604,80 +626,106 @@ const pinPopup = {
   minWidth: 280,
   maxWidth: 340,
 };
-function clusterMarker(lat, lng, count, color, noun, key) {
+function clusterMarker(lat, lng, count, color, noun) {
+  // Visual style mirrors @googlemaps/markerclusterer DefaultRenderer.
+  const size = count >= 100 ? 52 : count >= 25 ? 46 : count >= 10 ? 42 : 38;
+  const fill = color || "#3B6EA5";
+  const svg =
+    '<svg fill="' +
+    fill +
+    '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="' +
+    size +
+    '" height="' +
+    size +
+    '" aria-hidden="true">' +
+    '<circle cx="120" cy="120" opacity=".55" r="70" />' +
+    '<circle cx="120" cy="120" opacity=".28" r="92" />' +
+    '<circle cx="120" cy="120" opacity=".16" r="114" />' +
+    '<text x="50%" y="50%" fill="#fff" text-anchor="middle" font-size="72" font-weight="700" dominant-baseline="middle" font-family="system-ui,sans-serif">' +
+    count +
+    "</text></svg>";
   return L.marker([lat, lng], {
     icon: L.divIcon({
       className: "iaa-cluster-wrap",
       html:
-        '<div class="iaa-cluster" style="--pin:' +
-        (color || pinColor(key)) +
-        '"><img src="' +
-        pinImage(key, 32) +
-        '?v=inspire2" alt="" /><b>' +
+        '<button type="button" class="iaa-cluster" style="--pin:' +
+        fill +
+        '" title="' +
         count +
-        "</b></div>",
-      iconSize: [40, 40],
-      iconAnchor: [20, 20],
+        " " +
+        noun +
+        '" aria-label="' +
+        count +
+        " " +
+        noun +
+        '">' +
+        svg +
+        "</button>",
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size / 2],
     }),
     title: count + " " + noun,
+    zIndexOffset: 1000 + count,
   });
 }
 function drawMap() {
   markers.clearLayers();
-  const cell = clusterCell();
-  const groups = new Map();
-  for (const feature of state.points) {
-    const props = feature.properties;
-    if (state.hiddenLayers.has(props.dataset_key)) continue;
-    const lat = Number(feature.geometry.coordinates[1]);
-    const lng = Number(feature.geometry.coordinates[0]);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
-    const key = cell
-      ? props.dataset_key +
-        "|" +
-        Math.round(lat / cell) +
-        ":" +
-        Math.round(lng / cell)
-      : props.dataset_key + "|" + lat.toFixed(4) + "|" + lng.toFixed(4);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(feature);
+  if (typeof Supercluster !== "function") {
+    console.warn("Supercluster missing; map markers not clustered.");
+    return;
   }
-  for (const group of groups.values()) {
-    const lat =
-      group.reduce((sum, feature) => sum + Number(feature.geometry.coordinates[1]), 0) /
-      group.length;
-    const lng =
-      group.reduce((sum, feature) => sum + Number(feature.geometry.coordinates[0]), 0) /
-      group.length;
-    const props = group[0].properties;
-    const theme = state.summary.datasets.find(
-      (d) => d.key === props.dataset_key,
-    )?.theme;
-    const count = group.length;
-    const color = pinColor(props.dataset_key);
+  const indexes = buildClusterIndexes();
+  const zoom = Math.max(0, Math.round(map.getZoom()));
+  const bounds = map.getBounds().pad(0.15);
+  const bbox = [
+    bounds.getWest(),
+    bounds.getSouth(),
+    bounds.getEast(),
+    bounds.getNorth(),
+  ];
+  for (const [datasetKey, index] of indexes) {
+    const theme = state.summary?.datasets.find((d) => d.key === datasetKey)?.theme;
     const noun = theme === "Projects" ? "sites" : "records";
-    const marker =
-      count > 1
-        ? clusterMarker(lat, lng, count, color, noun, props.dataset_key)
-        : L.marker([lat, lng], {
-            icon: pinIcon(props.dataset_key, false),
-            title: props.name + " · " + pinLabel(props.dataset_key),
-            zIndexOffset: theme === "Projects" ? 240 : 80,
-          });
-    marker.addTo(markers);
-    marker.on("mouseover", () => {
-      const el = marker.getElement();
-      el?.classList.add("is-hot");
-      if (el) el.style.zIndex = "650";
-      const pin = el?.querySelector(".atlas-pin");
-      if (pin) document.dispatchEvent(new CustomEvent("atlas:pin-hot", { detail: pin }));
-    });
-    marker.on("mouseout", () => {
-      const el = marker.getElement();
-      el?.classList.remove("is-hot");
-      if (el && !el.classList.contains("is-selected")) el.style.zIndex = "";
-    });
-    if (count === 1) {
+    const color = pinColor(datasetKey);
+    const clusters = index.getClusters(bbox, zoom);
+    for (const feature of clusters) {
+      const [lng, lat] = feature.geometry.coordinates;
+      const isCluster = !!feature.properties.cluster;
+      if (isCluster) {
+        const count = feature.properties.point_count;
+        const clusterId = feature.properties.cluster_id;
+        const marker = clusterMarker(lat, lng, count, color, noun);
+        marker.addTo(markers);
+        marker.on("click", (event) => {
+          L.DomEvent.stop(event);
+          const expandZoom = index.getClusterExpansionZoom(clusterId);
+          if (expandZoom > map.getZoom() + 0.2) {
+            map.flyTo([lat, lng], expandZoom, { duration: 0.55 });
+            return;
+          }
+          openPointStack(index.getLeaves(clusterId, Infinity));
+        });
+        continue;
+      }
+      const props = feature.properties;
+      const marker = L.marker([lat, lng], {
+        icon: pinIcon(props.dataset_key, false),
+        title: props.name + " · " + pinLabel(props.dataset_key),
+        zIndexOffset: theme === "Projects" ? 240 : 80,
+      });
+      marker.addTo(markers);
+      marker.on("mouseover", () => {
+        const el = marker.getElement();
+        el?.classList.add("is-hot");
+        if (el) el.style.zIndex = "650";
+        const pin = el?.querySelector(".atlas-pin");
+        if (pin) document.dispatchEvent(new CustomEvent("atlas:pin-hot", { detail: pin }));
+      });
+      marker.on("mouseout", () => {
+        const el = marker.getElement();
+        el?.classList.remove("is-hot");
+        if (el && !el.classList.contains("is-selected")) el.style.zIndex = "";
+      });
       marker.bindPopup(pinCard(props), pinPopup);
       marker.on("popupopen", () => {
         const el = marker.getElement();
@@ -690,11 +738,6 @@ function drawMap() {
         if (el) el.style.zIndex = "";
       });
     }
-    marker.on("click", (event) => {
-      if (count === 1) return;
-      L.DomEvent.stop(event);
-      openPointStack(group);
-    });
   }
   $("map-legend").innerHTML = (state.summary?.datasets || [])
     .filter((d) => d.mapped_records > 0)
@@ -718,6 +761,13 @@ function drawMap() {
     frameFilters();
   }
 }
+let clusterRedrawTimer = 0;
+map.on("zoomend moveend", () => {
+  clearTimeout(clusterRedrawTimer);
+  clusterRedrawTimer = setTimeout(() => {
+    if (state.points?.length) drawMap();
+  }, 40);
+});
 function frameFilters() {
   const narrowed =
     filters.dataset || filters.q || filters.crop || filters.season || filters.year || filters.unit;
