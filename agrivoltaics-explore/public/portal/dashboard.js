@@ -600,6 +600,8 @@ function drawMap() {
       const el = marker.getElement();
       el?.classList.add("is-hot");
       if (el) el.style.zIndex = "650";
+      const pin = el?.querySelector(".atlas-pin");
+      if (pin) document.dispatchEvent(new CustomEvent("atlas:pin-hot", { detail: pin }));
     });
     marker.on("mouseout", () => {
       const el = marker.getElement();
@@ -904,6 +906,7 @@ function paintSearch(page) {
     body +
     "</div>" +
     (hit ? detailHtml(hit) : "");
+  document.dispatchEvent(new CustomEvent("atlas:list-updated"));
 }
 function paintLayer(key, facet, page) {
   state.explore.last = { mode: "layer", key, facet, page };
@@ -970,6 +973,7 @@ function paintLayer(key, facet, page) {
     body +
     "</div>" +
     (hit ? detailHtml(hit) : "");
+  document.dispatchEvent(new CustomEvent("atlas:list-updated"));
 }
 async function refreshExplore() {
   if (!$("explore-dynamic") || !state.summary) return;
@@ -1104,16 +1108,24 @@ async function paintAllForState(name, generation) {
     (body || '<p class="inspire-empty">No records for this state.</p>') +
     "</div>" +
     (hit ? detailHtml(hit) : "");
+  document.dispatchEvent(new CustomEvent("atlas:list-updated"));
 }
 async function load() {
   const generation = ++state.request;
   notice.hidden = true;
   $("status").textContent = "Fetching backend records…";
   try {
+    const chartsOnly = state.view === "charts";
     const [summary, features, page] = await Promise.all([
       api("summary", filters),
-      api("features", filters),
-      api("records", { ...filters, limit: 50, offset: state.offset }),
+      chartsOnly
+        ? Promise.resolve({ features: state.points || [] })
+        : api("features", filters),
+      chartsOnly && state.page
+        ? Promise.resolve(state.page)
+        : chartsOnly
+          ? Promise.resolve({ items: [], total: 0, offset: 0, limit: 50 })
+          : api("records", { ...filters, limit: 50, offset: state.offset }),
     ]);
     if (generation !== state.request) return;
     state.summary = summary;
@@ -1438,6 +1450,15 @@ async function render(generation = state.request) {
         .join("") +
       "</tbody></table></div>";
   }
+  if (state.view === "charts") {
+    content.innerHTML =
+      heading(
+        "Charts",
+        "Source coverage at a glance",
+        "Built with the shadcn/ui chart pattern on Recharts. Motion and Anime.js animate the rest of the atlas.",
+      ) +
+      '<div class="charts-frame-wrap"><iframe class="charts-frame" title="Field Atlas coverage charts" src="/charts" loading="lazy"></iframe></div>';
+  }
   if (state.view === "knowledge") {
     content.innerHTML =
       heading(
@@ -1538,6 +1559,11 @@ function openPointStack(group) {
       })
       .join("");
   if (!$("record-dialog").open) $("record-dialog").showModal();
+  document.dispatchEvent(
+    new CustomEvent("atlas:dialog-open", {
+      detail: $("record-dialog"),
+    }),
+  );
 }
 let detailMap = null;
 function clearDetailMap() {
@@ -1649,6 +1675,11 @@ async function openRecord(id) {
         ? '<div id="detail-map" aria-label="Map of this record"></div><div id="nearby-content"></div>'
         : '<p class="detail-note">Map location not supplied.</p>');
     if (!$("record-dialog").open) $("record-dialog").showModal();
+    document.dispatchEvent(
+      new CustomEvent("atlas:dialog-open", {
+        detail: $("record-dialog"),
+      }),
+    );
     if (row.latitude !== null) {
       mountDetailMap(row.latitude, row.longitude, row.dataset_key);
       if ($("map-shell").offsetParent) revealPoint(row.latitude, row.longitude);
@@ -2147,6 +2178,8 @@ document.addEventListener("input", (event) => {
 const navSymbols = {
   projects:
     '<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/>',
+  charts:
+    '<path d="M4 19V9m5 10V5m5 14v-7m5 7V8"/><path d="M3 19h18"/>',
   shading: '<path d="M4 15l4-8h12l-4 8H4zm3 0-1 5m8-5-1 5M10 7l-3 8m9-8-3 8"/>',
   compare:
     '<path d="M7 3v18M17 3v18M3 8h8m2 8h8"/><circle cx="7" cy="8" r="2"/><circle cx="17" cy="16" r="2"/>',
