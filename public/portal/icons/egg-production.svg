@@ -1,7 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <radialGradient id="g" cx="38%" cy="32%" r="70%">
+      <stop offset="0%" stop-color="#C48A2C"/>
+      <stop offset="62%" stop-color="#B07A1F"/>
+      <stop offset="100%" stop-color="#8A5E16"/>
+    </radialGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff" stop-opacity=".16"/>
+      <stop offset="38%" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#g)"/>
+  <circle cx="32" cy="32" r="30" fill="url(#sheen)"/>
+  <circle cx="32" cy="32" r="29.25" stroke="#fff" stroke-opacity=".12" stroke-width="1"/>
   
-  <g><circle cx="32" cy="32" r="32" fill="#B07A1F"/>
-<path d="M32 12 c10 0 16 14 16 24 s-7 16 -16 16 s-16 -6 -16 -16 s6 -24 16 -24 z" fill="none" stroke="#fff" stroke-width="3.6"/>
-<ellipse cx="26" cy="28" rx="3.2" ry="4.5" fill="#fff"/>
-</g>
+  <g fill="#fff">
+    <path d="M32 12c9.5 0 15.5 13.5 15.5 24S39.8 52 32 52 16.5 46.5 16.5 36 22.5 12 32 12Z"/>
+    <ellipse cx="26.5" cy="28" rx="3" ry="4.2" fill="#8A5E16" fill-opacity=".22"/>
+  </g>
 </svg>

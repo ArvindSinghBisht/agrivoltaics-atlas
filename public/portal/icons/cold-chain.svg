@@ -1,14 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <radialGradient id="g" cx="38%" cy="32%" r="70%">
+      <stop offset="0%" stop-color="#4B8396"/>
+      <stop offset="62%" stop-color="#3A6F83"/>
+      <stop offset="100%" stop-color="#2A5566"/>
+    </radialGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff" stop-opacity=".16"/>
+      <stop offset="38%" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#g)"/>
+  <circle cx="32" cy="32" r="30" fill="url(#sheen)"/>
+  <circle cx="32" cy="32" r="29.25" stroke="#fff" stroke-opacity=".12" stroke-width="1"/>
   
-  <g><circle cx="32" cy="32" r="32" fill="#3A6F83"/>
-<g fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-  <rect x="20" y="14" width="22" height="36" rx="3"/>
-  <path d="M20 30 h22"/>
-  <path d="M36 19 v4 M36 36 v6"/>
-</g>
-<g stroke="#fff" stroke-width="2.5" stroke-linecap="round">
-  <path d="M50 16 v10 M45 21 h10"/>
-  <path d="M46.5 17.5 l7 7 M46.5 24.5 l7 -7"/>
-</g>
-</g>
+  <g fill="#fff">
+    <rect x="21" y="15" width="20" height="34" rx="4"/>
+    <rect x="21" y="29" width="20" height="3" fill="#2A5566" fill-opacity=".28"/>
+    <rect x="34" y="19" width="3" height="5" rx="1.2" fill="#2A5566" fill-opacity=".35"/>
+    <rect x="34" y="36" width="3" height="7" rx="1.2" fill="#2A5566" fill-opacity=".35"/>
+    <path d="M48 17v9M43.5 21.5H52.5M45 18.5l7 7M45 25.5l7-7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
 </svg>
